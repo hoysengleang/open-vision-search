@@ -2,11 +2,11 @@
 
 import pytest
 
-from app.auth import authenticate, generate_api_key, hash_api_key
-from app.core.errors import UnauthorizedError
-from app.db import transaction
-from app.db.repositories import ApiKeyRepository, TenantRepository
-from app.models import ApiKey, Tenant, TenantStatus
+from openvisionsearch.auth import authenticate, generate_api_key, hash_api_key
+from openvisionsearch.core.errors import UnauthorizedError
+from openvisionsearch.db import transaction
+from openvisionsearch.db.repositories import ApiKeyRepository, TenantRepository
+from openvisionsearch.models import ApiKey, Tenant, TenantStatus
 
 
 @pytest.fixture

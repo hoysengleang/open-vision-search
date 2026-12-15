@@ -2,8 +2,8 @@ from pathlib import Path
 
 import pytest
 
-from app.core.errors import BadRequestError
-from app.utils.path_utils import resolve_safe_image_path
+from openvisionsearch.core.errors import BadRequestError
+from openvisionsearch.utils.path_utils import resolve_safe_image_path
 
 
 def test_allows_absolute_path_inside_allowed_root(tmp_path: Path) -> None:

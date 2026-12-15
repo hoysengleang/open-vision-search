@@ -8,15 +8,15 @@ from dataclasses import replace
 
 import pytest
 
-from app.db import connect, migrate, transaction
-from app.db.repositories import (
+from openvisionsearch.db import connect, migrate, transaction
+from openvisionsearch.db.repositories import (
     ProductImageRepository,
     ProductRepository,
     SourceRepository,
     TenantRepository,
 )
-from app.models import Product, ProductImage, Source, Tenant, VectorRecord
-from app.search_engines import NativeSearchEngine, VectorSearchRequest
+from openvisionsearch.models import Product, ProductImage, Source, Tenant, VectorRecord
+from openvisionsearch.search_engines import NativeSearchEngine, VectorSearchRequest
 
 MODEL = "test:color@1"
 

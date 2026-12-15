@@ -1,8 +1,8 @@
 from fastapi.testclient import TestClient
 
-from app.dependencies import get_indexing_service
-from app.main import app
-from app.schemas.index import IndexResponse
+from openvisionsearch.dependencies import get_indexing_service
+from openvisionsearch.main import app
+from openvisionsearch.schemas.index import IndexResponse
 
 
 class FakeIndexingService:

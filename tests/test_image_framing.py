@@ -10,13 +10,15 @@ import pytest
 from PIL import Image
 from pydantic import ValidationError
 
-from app.core.config import Settings
-from app.embedding.base import EmbeddingProvider
-from app.embedding.manager import EmbeddingManager
-from app.embedding.registry import EmbeddingProviderRegistry
-from app.schemas.collection import CollectionModelConfig
-from app.services.collection_metadata_service import CollectionMetadataService
-from app.utils.image_utils import center_crop_fraction, letterbox_to_square
+from openvisionsearch.core.config import Settings
+from openvisionsearch.embedding.base import EmbeddingProvider
+from openvisionsearch.embedding.manager import EmbeddingManager
+from openvisionsearch.embedding.registry import EmbeddingProviderRegistry
+from openvisionsearch.schemas.collection import CollectionModelConfig
+from openvisionsearch.services.collection_metadata_service import (
+    CollectionMetadataService,
+)
+from openvisionsearch.utils.image_utils import center_crop_fraction, letterbox_to_square
 
 
 class FramingAwareProvider(EmbeddingProvider):
@@ -201,8 +203,9 @@ def test_a_collection_written_before_framing_existed_keeps_centre_cropping(
     assert stored.views == 1
 
 
-def test_default_framing_is_padding() -> None:
-    assert Settings().image_framing == "pad"
+def test_default_framing_is_the_measured_winner_on_real_photos() -> None:
+    """Crop beat pad on real product photos; see benchmarks/product_relevance.py."""
+    assert Settings().image_framing == "crop"
 
 
 @pytest.mark.parametrize("framing", ["squish", "stretch", ""])

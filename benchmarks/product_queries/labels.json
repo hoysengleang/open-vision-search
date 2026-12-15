@@ -1,0 +1,174 @@
+[
+ {
+  "file": "sneakers-8.jpg",
+  "relevant": [
+   "SHOE",
+   "BOOT"
+  ]
+ },
+ {
+  "file": "sneakers-11.jpg",
+  "relevant": [
+   "SHOE",
+   "BOOT"
+  ]
+ },
+ {
+  "file": "leather-boots-3.jpg",
+  "relevant": [
+   "SHOE",
+   "BOOT"
+  ]
+ },
+ {
+  "file": "leather-boots-16.jpg",
+  "relevant": [
+   "SHOE",
+   "BOOT"
+  ]
+ },
+ {
+  "file": "backpack-5.jpg",
+  "relevant": [
+   "PACK"
+  ]
+ },
+ {
+  "file": "backpack-8.jpg",
+  "relevant": [
+   "PACK"
+  ]
+ },
+ {
+  "file": "backpack-19.jpg",
+  "relevant": [
+   "PACK"
+  ]
+ },
+ {
+  "file": "wristwatch-1.jpg",
+  "relevant": [
+   "WATCH"
+  ]
+ },
+ {
+  "file": "wristwatch-7.jpg",
+  "relevant": [
+   "WATCH"
+  ]
+ },
+ {
+  "file": "wristwatch-9.jpg",
+  "relevant": [
+   "WATCH"
+  ]
+ },
+ {
+  "file": "wristwatch-13.jpg",
+  "relevant": [
+   "WATCH"
+  ]
+ },
+ {
+  "file": "coffee-mug-1.jpg",
+  "relevant": [
+   "MUG"
+  ]
+ },
+ {
+  "file": "coffee-mug-11.jpg",
+  "relevant": [
+   "MUG"
+  ]
+ },
+ {
+  "file": "coffee-mug-14.jpg",
+  "relevant": [
+   "MUG"
+  ]
+ },
+ {
+  "file": "coffee-mug-15.jpg",
+  "relevant": [
+   "MUG"
+  ]
+ },
+ {
+  "file": "coffee-mug-17.jpg",
+  "relevant": [
+   "MUG"
+  ]
+ },
+ {
+  "file": "teapot-4.jpg",
+  "relevant": [
+   "TEAPOT"
+  ]
+ },
+ {
+  "file": "teapot-10.jpg",
+  "relevant": [
+   "TEAPOT"
+  ]
+ },
+ {
+  "file": "teapot-14.jpg",
+  "relevant": [
+   "TEAPOT"
+  ]
+ },
+ {
+  "file": "wooden-chair-4.jpg",
+  "relevant": [
+   "CHAIR"
+  ]
+ },
+ {
+  "file": "wooden-chair-5.jpg",
+  "relevant": [
+   "CHAIR"
+  ]
+ },
+ {
+  "file": "wooden-chair-8.jpg",
+  "relevant": [
+   "CHAIR"
+  ]
+ },
+ {
+  "file": "desk-lamp-5.jpg",
+  "relevant": [
+   "LAMP"
+  ]
+ },
+ {
+  "file": "desk-lamp-7.jpg",
+  "relevant": [
+   "LAMP"
+  ]
+ },
+ {
+  "file": "water-bottle-8.jpg",
+  "relevant": [
+   "BOTTLE"
+  ]
+ },
+ {
+  "file": "water-bottle-11.jpg",
+  "relevant": [
+   "BOTTLE"
+  ]
+ },
+ {
+  "file": "water-bottle-19.jpg",
+  "relevant": [
+   "BOTTLE"
+  ]
+ },
+ {
+  "file": "ceramic-vase-2.jpg",
+  "relevant": [
+   "VASE"
+  ]
+ }
+]

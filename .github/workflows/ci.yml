@@ -50,10 +50,16 @@ jobs:
         run: python -m pip check
 
       - name: Lint
-        run: ruff check app tests examples benchmarks scripts
+        run: ruff check openvisionsearch tests examples benchmarks scripts
 
       - name: Check formatting
-        run: ruff format --check app tests examples benchmarks scripts
+        run: ruff format --check openvisionsearch tests examples benchmarks scripts
 
       - name: Test
         run: python -m pytest -q
+
+      - name: Build and check the package
+        run: |
+          python -m build
+          python -m twine check dist/*
+          openvisionsearch --version

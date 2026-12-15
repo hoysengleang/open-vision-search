@@ -1,8 +1,8 @@
 from fastapi.testclient import TestClient
 
-from app.dependencies import get_vector_service
-from app.main import app
-from app.services.vector_service import VectorService
+from openvisionsearch.dependencies import get_vector_service
+from openvisionsearch.main import app
+from openvisionsearch.services.vector_service import VectorService
 
 
 class FakePoint:

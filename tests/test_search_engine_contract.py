@@ -4,7 +4,12 @@ import dataclasses
 
 import pytest
 
-from app.search_engines import EngineHealth, SearchEngine, VectorHit, VectorSearchRequest
+from openvisionsearch.search_engines import (
+    EngineHealth,
+    SearchEngine,
+    VectorHit,
+    VectorSearchRequest,
+)
 
 
 def valid_request(**overrides) -> dict:

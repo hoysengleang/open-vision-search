@@ -19,8 +19,8 @@ import numpy as np
 import pytest
 from PIL import Image
 
-from app.core.errors import BadRequestError, ServiceUnavailableError
-from app.detection.providers.owlvit_onnx_provider import OWLViTONNXProvider
+from openvisionsearch.core.errors import BadRequestError, ServiceUnavailableError
+from openvisionsearch.detection.providers.owlvit_onnx_provider import OWLViTONNXProvider
 
 onnx = pytest.importorskip("onnx")
 pytest.importorskip("onnxruntime")

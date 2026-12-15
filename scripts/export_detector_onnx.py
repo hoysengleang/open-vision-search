@@ -28,7 +28,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-from app.detection.providers.owlvit_onnx_provider import OWLViTONNXProvider
+from openvisionsearch.detection.providers.owlvit_onnx_provider import OWLViTONNXProvider
 
 DETECTOR_FILE = "detector.onnx"
 TOKENIZER_FILE = "detector_tokenizer.json"

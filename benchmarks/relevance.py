@@ -260,7 +260,7 @@ def main() -> None:
     )
     args = parser.parse_args()
 
-    from app.embedding.providers.openclip_provider import OpenCLIPProvider
+    from openvisionsearch.embedding.providers.openclip_provider import OpenCLIPProvider
 
     print(f"loading {args.model} / {args.pretrained} ...")
     load_start = time.perf_counter()

@@ -1,22 +1,82 @@
+[build-system]
+requires = ["setuptools>=77", "wheel"]
+build-backend = "setuptools.build_meta"
+
 [project]
 name = "openvisionsearch"
-version = "0.1.0"
-description = "Free, self-hosted visual product search with interchangeable engines."
+dynamic = ["version"]
+description = "Self-hosted visual product search: connect a catalogue, search it with a photo."
 readme = "README.md"
 requires-python = ">=3.9"
-license = { file = "LICENSE" }
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Leang" }]
+maintainers = [{ name = "Leang" }]
+keywords = [
+    "visual search",
+    "image search",
+    "product search",
+    "clip",
+    "ecommerce",
+    "self-hosted",
+    "fastapi",
+]
 classifiers = [
     "Development Status :: 3 - Alpha",
-    "License :: OSI Approved :: MIT License",
+    "Framework :: FastAPI",
+    "Intended Audience :: Developers",
+    "Operating System :: OS Independent",
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
+    "Topic :: Internet :: WWW/HTTP :: Indexing/Search",
+    "Topic :: Scientific/Engineering :: Image Recognition",
 ]
+dependencies = [
+    "fastapi>=0.115.0,<1.0.0",
+    "uvicorn[standard]>=0.30.0,<1.0.0",
+    "pydantic-settings>=2.5.0,<3.0.0",
+    "Pillow>=10.0.0,<12.0.0",
+    "httpx>=0.27.0,<1.0.0",
+    "numpy>=1.24.0,<3.0.0",
+    "open_clip_torch>=2.26.0,<3.0.0",
+    "python-multipart>=0.0.9,<1.0.0",
+    "qdrant-client>=1.12.0,<2.0.0",
+    "torch>=2.0.0,<3.0.0",
+]
+
+[project.optional-dependencies]
+# Run inference with ONNX Runtime; see "Running without PyTorch" in the docs.
+onnx = [
+    "onnxruntime>=1.17.0,<2.0.0",
+    "tokenizers>=0.15.0,<1.0.0",
+]
+
+[project.scripts]
+openvisionsearch = "openvisionsearch.cli:main"
 
 [project.urls]
 Homepage = "https://github.com/hoysengleang/open-vision-search"
 Documentation = "https://github.com/hoysengleang/open-vision-search/tree/main/docs"
 Issues = "https://github.com/hoysengleang/open-vision-search/issues"
+Changelog = "https://github.com/hoysengleang/open-vision-search/blob/main/CHANGELOG.md"
+
+[tool.setuptools.dynamic]
+version = { attr = "openvisionsearch.__version__" }
+
+[tool.setuptools.packages.find]
+include = ["openvisionsearch*"]
+
+[tool.setuptools.package-data]
+openvisionsearch = [
+    "static/*.html",
+    "db/migrations/*.sql",
+    "demo/catalogue/*.jsonl",
+    "demo/catalogue/*.md",
+    "demo/catalogue/images/*.jpg",
+]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

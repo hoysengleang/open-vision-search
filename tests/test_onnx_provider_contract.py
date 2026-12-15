@@ -18,8 +18,11 @@ import numpy as np
 import pytest
 from PIL import Image
 
-from app.core.errors import BadRequestError, ServiceUnavailableError
-from app.embedding.providers.onnx_provider import CONTEXT_LENGTH, ONNXProvider
+from openvisionsearch.core.errors import BadRequestError, ServiceUnavailableError
+from openvisionsearch.embedding.providers.onnx_provider import (
+    CONTEXT_LENGTH,
+    ONNXProvider,
+)
 
 onnx = pytest.importorskip("onnx")
 pytest.importorskip("onnxruntime")
@@ -290,7 +293,7 @@ def test_preprocessing_matches_the_torchvision_transform(
     torch = pytest.importorskip("torch")
     open_clip = pytest.importorskip("open_clip")
 
-    from app.embedding.providers.openclip_provider import OpenCLIPProvider
+    from openvisionsearch.embedding.providers.openclip_provider import OpenCLIPProvider
 
     preprocess = open_clip.image_transform(INPUT_SIZE, is_train=False)
 

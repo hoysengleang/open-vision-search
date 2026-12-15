@@ -6,15 +6,15 @@ import pytest
 from fastapi.testclient import TestClient
 from pydantic import ValidationError
 
-from app.core.config import Settings
-from app.dependencies import get_indexing_service, get_search_service
-from app.main import create_app
-from app.schemas.index import (
+from openvisionsearch.core.config import Settings
+from openvisionsearch.dependencies import get_indexing_service, get_search_service
+from openvisionsearch.main import create_app
+from openvisionsearch.schemas.index import (
     MAX_IMAGES_PER_REQUEST,
     IndexImagesRequest,
     IndexResponse,
 )
-from app.schemas.search import MAX_QUERY_IMAGES, BatchSearchImagesRequest
+from openvisionsearch.schemas.search import MAX_QUERY_IMAGES, BatchSearchImagesRequest
 
 
 class UnreachableService:

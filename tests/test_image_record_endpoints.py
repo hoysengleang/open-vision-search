@@ -1,9 +1,9 @@
 from fastapi.testclient import TestClient
 
-from app.core.errors import ResourceNotFoundError
-from app.dependencies import get_vector_service
-from app.main import app
-from app.schemas.image_record import ImageDeleteResponse, ImageRecordResponse
+from openvisionsearch.core.errors import ResourceNotFoundError
+from openvisionsearch.dependencies import get_vector_service
+from openvisionsearch.main import app
+from openvisionsearch.schemas.image_record import ImageDeleteResponse, ImageRecordResponse
 
 
 class FakeVectorService:

@@ -2,23 +2,166 @@
 
 Base URL: `http://localhost:8000` (plus `API_PREFIX` if set).
 
-When `API_KEY` is configured, send `X-API-Key: <key>` on every request except `/health`.
+There are two APIs on one server:
+
+- **`/v1`**: product search. You connect a catalogue, and searches return products. Authenticate with a tenant key in `X-API-Key`.
+- **`/collections`**: the older image-similarity API. Searches return image records. It needs Qdrant, and it uses the single `API_KEY` when one is set. It stays until `/v1` covers everything it does.
 
 Errors always come back in one shape:
 
 ```json
-{ "error": { "code": "COLLECTION_NOT_FOUND", "message": "Collection not found: products", "details": {} } }
+{ "error": { "code": "PRODUCT_NOT_FOUND", "message": "Product not found", "details": { "product_id": "prod_123" } } }
 ```
 
 ---
 
 ## `GET /health`
 
-`search_engine` names the backend actually serving searches. `?include_qdrant=true` adds a Qdrant probe. The probe never fails the request; an unreachable Qdrant reports `"status": "unavailable"`.
+Liveness: answers as long as the process is up. `search_engine` names the backend serving `/v1`. `?include_qdrant=true` adds a Qdrant probe for the legacy API. The probe never fails the request; an unreachable Qdrant reports `"status": "unavailable"`.
 
 ```json
-{ "app_name": "OpenVisionSearch", "status": "ok", "search_engine": "qdrant", "qdrant": { "status": "ok", "url": "http://qdrant:6333", "version": "1.12.0" } }
+{ "app_name": "OpenVisionSearch", "status": "ok", "search_engine": "native" }
 ```
+
+## `GET /ready`
+
+Readiness: whether the database and search engine can serve `/v1` right now. Returns 503 `NOT_READY` otherwise. Point load-balancer health checks here.
+
+```json
+{ "status": "ready", "search_engine": "native", "database": "ok" }
+```
+
+---
+
+# `/v1`: product search
+
+Every `/v1` route needs `X-API-Key`. A tenant key sees only its own tenant's sources, products, jobs and searches. An id from another tenant gets the same 404 as an id that doesn't exist. The administrative key (`ADMIN_API_KEY`) can create tenants and nothing else.
+
+## `POST /v1/tenants`
+
+Administrative key only. Creates a tenant and returns its first API key. The key is shown **once**; the server keeps only a hash.
+
+```json
+{ "name": "Example Shop" }
+```
+
+```json
+{ "id": "ten_9f2c…", "name": "Example Shop", "status": "active", "created_at": "…", "api_key": "ovs_…" }
+```
+
+## `POST /v1/sources`
+
+Registers a catalogue. The only type today is `local_manifest`: a folder under `SOURCE_ROOT` holding a JSON Lines file (default `catalogue.jsonl`) and the images it refers to. See [catalogues](catalogues.md) for the format.
+
+```json
+{ "type": "local_manifest", "name": "Main catalogue", "config": { "path": "my-shop" } }
+```
+
+## `GET /v1/sources`
+
+Lists your sources, each with its most recent sync job as `last_job`.
+
+## `GET /v1/sources/{source_id}`
+
+One source and its most recent sync job.
+
+## `POST /v1/sources/{source_id}/sync`
+
+Queues a sync and returns `202` with the job. Only one sync runs per source at a time; a second request gets `409 SYNC_ALREADY_RUNNING`. Sync is incremental. Products and images whose content hash hasn't changed are skipped, and products missing from the manifest are removed from search.
+
+## `GET /v1/jobs/{job_id}`
+
+Poll this until `status` is `succeeded` or `failed`. `progress` holds the counts as the job runs. When the job ends, `errors` lists every record or image that failed.
+
+```json
+{
+  "id": "job_…", "type": "sync_source", "status": "succeeded", "source_id": "src_…",
+  "progress": {
+    "products_seen": 36, "products_created": 36, "products_updated": 0, "products_unchanged": 0,
+    "products_failed": 0, "products_deleted": 0, "images_embedded": 72, "images_unchanged": 0,
+    "images_failed": 0, "images_removed": 0, "deletions_skipped": null, "errors": [], "errors_total": 0
+  },
+  "error": null, "created_at": "…", "started_at": "…", "finished_at": "…"
+}
+```
+
+`deletions_skipped` explains why a run deleted nothing. For example, a manifest line couldn't be parsed far enough to know which product it was. Deleting anything then could remove a live product.
+
+## `GET /v1/products`
+
+Browse indexed products, `?limit=` (max 100) and `?offset=`. Each item carries `image_url` for its first image.
+
+## `GET /v1/products/{product_id}`
+
+The product with all its images and each image's `embedding_status`. A failed image has an `error` that says why.
+
+## `GET /v1/products/{product_id}/images/{image_id}`
+
+The image bytes, read from the source on request and never copied into the server's storage. If the manifest gave an `http(s)` URL, you get a `307` redirect to it instead. Needs the API key like every `/v1` route, so a browser has to fetch it with the header (see `openvisionsearch/static/demo.html`).
+
+## `POST /v1/search/image`
+
+`multipart/form-data`. The photo is decoded, embedded and thrown away. It is never written to disk.
+
+| Field | Type | Notes |
+| --- | --- | --- |
+| `image` | file | JPEG, PNG or WebP |
+| `limit` | int | Products to return. Default `DEFAULT_TOP_K`, max `MAX_TOP_K` |
+| `category`, `brand` | string | Exact match |
+| `in_stock` | bool | |
+| `min_price`, `max_price` | number | Inclusive |
+| `crop_x`, `crop_y`, `crop_width`, `crop_height` | 0–1 | Search only this region. Send all four or none |
+
+Filters exclude products; they never just push them down the list.
+
+```bash
+curl -s -H "X-API-Key: $KEY" -F image=@photo.jpg -F limit=5 -F in_stock=true \
+  http://localhost:8000/v1/search/image
+```
+
+```json
+{
+  "search_id": "search_8c1…",
+  "took_ms": 41,
+  "model_version": "openclip:ViT-B-32@laion2b_s34b_b79k+pad+views1",
+  "results": [
+    {
+      "product": {
+        "id": "prod_3fa…", "external_id": "SNKR-RED", "title": "Red Low-Top Sneaker",
+        "category": "shoes", "brand": "Stride", "price": 79.0, "currency": "USD",
+        "in_stock": true, "source_url": "https://shop.example/products/snkr-red"
+      },
+      "matched_image": { "id": "img_…", "url": "/v1/products/prod_3fa…/images/img_…" },
+      "score": 1.043,
+      "visual_score": 0.912
+    }
+  ]
+}
+```
+
+Each product appears once. `visual_score` is the cosine similarity (-1 to 1) of its best-matching image, and `matched_image` is that image. `score` is what results are ordered by: `visual_score` plus `TEXT_MATCH_WEIGHT` × how well the photo matches `"a photo of <title>"` (see [searching](searching.md#the-title-bonus-v1)). Neither is a percentage; compare them within one search.
+
+## `POST /v1/search/products/{product_id}/similar`
+
+"More like this" for a product already in the catalogue. The product itself is left out. The JSON body is optional and takes `limit` and the same filters as image search.
+
+```json
+{ "limit": 8, "in_stock": true, "max_price": 50 }
+```
+
+## `POST /v1/search/{search_id}/feedback`
+
+Record what the shopper did with a result. `event` is `click`, `relevant` or `not_relevant`; `position` is the 1-based rank. Returns `201`.
+
+```json
+{ "event": "click", "product_id": "prod_3fa…", "position": 1 }
+```
+
+---
+
+# `/collections`: legacy image search
+
+When `API_KEY` is configured, send `X-API-Key: <key>` on every `/collections` and `/models` request.
 
 ## `GET /models`
 
@@ -288,8 +431,9 @@ Only 503 is worth retrying automatically.
 | Code | Status | Cause |
 | --- | --- | --- |
 | `UNAUTHORIZED` | 401 | Missing or unknown API key |
-| `TENANT_KEY_REQUIRED` | 401 | An administrative key was used on a tenant endpoint |
+| `TENANT_KEY_REQUIRED` | 401 | The administrative key was used to read or search a catalogue; use a tenant key |
 | `TENANT_SUSPENDED` | 401 | The tenant this key belongs to is suspended |
+| `ADMIN_KEY_REQUIRED` | 403 | Only `ADMIN_API_KEY` can create tenants |
 
 ### Collections and records
 
@@ -338,6 +482,21 @@ Only 503 is worth retrying automatically.
 | `INVALID_URL_TIMEOUT`, `INVALID_URL_REDIRECT_LIMIT` | 400 | Server misconfiguration; check the environment |
 | `IMAGE_URL_DOWNLOAD_FAILED` | 503 | Network failure fetching the image |
 
+### `/v1` catalogue and search
+
+| Code | Status | Cause |
+| --- | --- | --- |
+| `UNKNOWN_SOURCE_TYPE` | 400 | `type` is not a registered connector (today: `local_manifest`) |
+| `INVALID_SOURCE_CONFIG` | 400 | Missing `path`, an unknown key, or a manifest name containing a folder |
+| `SOURCE_PATH_NOT_ALLOWED` | 400 | The source folder is outside `SOURCE_ROOT` |
+| `SOURCE_NAME_TAKEN` | 409 | You already have a source with that name |
+| `SOURCE_NOT_FOUND`, `JOB_NOT_FOUND`, `PRODUCT_NOT_FOUND`, `IMAGE_NOT_FOUND`, `SEARCH_NOT_FOUND` | 404 | No such id for your tenant |
+| `SYNC_ALREADY_RUNNING` | 409 | A sync for this source is queued or running; `details.job_id` names it |
+| `SYNC_FAILED` | (job) | Never an HTTP response: it is the job's `error` when the source can't be read at all |
+| `PRODUCT_NOT_INDEXED` | 409 | The product has no vectors for the current model. Sync it, and check the job report for image errors |
+| `LIMIT_TOO_LARGE` | 400 | `limit` is above `MAX_TOP_K` |
+| `INVALID_PRICE_RANGE` | 400 | `min_price` is greater than `max_price` |
+
 ### Backend failures (safe to retry)
 
 | Code | Status | Cause |
@@ -353,5 +512,6 @@ Only 503 is worth retrying automatically.
 | `ONNX_VECTOR_SIZE_MISMATCH` | 503 | `DEFAULT_VECTOR_SIZE` does not match the exported model's real output |
 | `DETECTOR_MODEL_LOAD_FAILED`, `DETECTOR_TOKENIZER_LOAD_FAILED` | 503 | The detector files are missing or unreadable |
 | `DETECTOR_INFERENCE_FAILED` | 503 | The detector failed while looking at the query image |
-| `UNKNOWN_SEARCH_ENGINE` | 503 | `SEARCH_ENGINE` names a backend that is not registered |
+| `SEARCH_ENGINE_NOT_AVAILABLE` | 503 | `SEARCH_ENGINE` names a backend that can't serve `/v1` yet; use `native` |
+| `NOT_READY` | 503 | `/ready` found the database or search engine unavailable |
 | `SERVICE_UNAVAILABLE`, `INTERNAL_SERVER_ERROR` | 503 / 500 | Generic backend failure |

@@ -10,15 +10,17 @@ from pathlib import Path
 import pytest
 from PIL import Image
 
-from app.core.config import Settings
-from app.core.errors import BadRequestError
-from app.embedding.base import EmbeddingProvider
-from app.schemas.collection import CollectionModelConfig
-from app.schemas.image import CropRectangle, DetectedRegion
-from app.schemas.search import SearchRequest, SearchResult
-from app.services.collection_metadata_service import CollectionMetadataService
-from app.services.search_service import SearchService
-from app.utils.image_utils import MIN_CROP_PIXELS, crop_to_normalized_box
+from openvisionsearch.core.config import Settings
+from openvisionsearch.core.errors import BadRequestError
+from openvisionsearch.embedding.base import EmbeddingProvider
+from openvisionsearch.schemas.collection import CollectionModelConfig
+from openvisionsearch.schemas.image import CropRectangle, DetectedRegion
+from openvisionsearch.schemas.search import SearchRequest, SearchResult
+from openvisionsearch.services.collection_metadata_service import (
+    CollectionMetadataService,
+)
+from openvisionsearch.services.search_service import SearchService
+from openvisionsearch.utils.image_utils import MIN_CROP_PIXELS, crop_to_normalized_box
 
 QUERY_SOURCE = {"type": "url", "value": "https://example.com/query.jpg"}
 

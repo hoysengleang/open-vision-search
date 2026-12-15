@@ -11,19 +11,22 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /app
 
-COPY requirements.txt .
+COPY pyproject.toml README.md LICENSE ./
+COPY openvisionsearch ./openvisionsearch
 
 # PyPI's Linux ARM64 torch wheel may pull the CUDA toolkit even though the
 # default image runs inference on CPU. Install the matching official CPU wheels
-# first; the general dependency pass below then reuses them on both amd64 and
-# arm64 instead of adding several gigabytes of unused GPU libraries.
+# first; installing the package below then reuses them on both amd64 and
+# arm64 instead of adding several gigabytes of unused GPU libraries. The image
+# installs the same package that is published to PyPI.
 ARG TORCH_VERSION=2.13.0
 ARG TORCHVISION_VERSION=0.28.0
 RUN pip install --no-cache-dir \
         "torch==${TORCH_VERSION}+cpu" \
         "torchvision==${TORCHVISION_VERSION}+cpu" \
         --index-url https://download.pytorch.org/whl/cpu \
-    && pip install --no-cache-dir -r requirements.txt
+    && pip install --no-cache-dir . \
+    && rm -rf /app/openvisionsearch /app/build
 
 RUN groupadd --system --gid 10001 openvisionsearch \
     && useradd --system --uid 10001 --gid openvisionsearch \
@@ -32,7 +35,6 @@ RUN groupadd --system --gid 10001 openvisionsearch \
     && chown -R openvisionsearch:openvisionsearch \
         /data /opt/model-cache /home/openvisionsearch
 
-COPY --chown=openvisionsearch:openvisionsearch app ./app
 
 # The service does not need root privileges. Runtime state and model weights
 # are mounted at paths owned by this dedicated, non-login user.
@@ -43,4 +45,4 @@ EXPOSE 8000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
     CMD ["python", "-c", "import os, urllib.request; urllib.request.urlopen('http://127.0.0.1:8000' + os.getenv('API_PREFIX', '') + '/health', timeout=3).close()"]
 
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["openvisionsearch", "serve", "--host", "0.0.0.0", "--port", "8000"]

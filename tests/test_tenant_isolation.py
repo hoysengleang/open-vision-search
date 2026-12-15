@@ -7,15 +7,15 @@ import sqlite3
 
 import pytest
 
-from app.db import transaction
-from app.db.repositories import (
+from openvisionsearch.db import transaction
+from openvisionsearch.db.repositories import (
     ProductImageRepository,
     ProductRepository,
     SourceRepository,
     TenantRepository,
     VectorRepository,
 )
-from app.models import Product, ProductImage, Source, Tenant, VectorRecord
+from openvisionsearch.models import Product, ProductImage, Source, Tenant, VectorRecord
 
 MODEL_VERSION = "openclip:ViT-B-32@laion2b_s34b_b79k"
 
