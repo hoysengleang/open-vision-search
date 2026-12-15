@@ -1,7 +1,7 @@
 import pytest
 
-from app.core.errors import BadRequestError
-from app.utils.url_utils import validate_safe_url
+from openvisionsearch.core.errors import BadRequestError
+from openvisionsearch.utils.url_utils import validate_safe_url
 
 
 def public_resolver(hostname: str) -> list:

@@ -1,8 +1,8 @@
 from fastapi.testclient import TestClient
 
-from app.dependencies import get_search_service
-from app.main import app
-from app.schemas.search import SearchResponse, SearchResult
+from openvisionsearch.dependencies import get_search_service
+from openvisionsearch.main import app
+from openvisionsearch.schemas.search import SearchResponse, SearchResult
 
 
 class FakeSearchService:

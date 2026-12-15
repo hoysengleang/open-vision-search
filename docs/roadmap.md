@@ -26,18 +26,26 @@ Milestones follow [the specification](VISUAL_PRODUCT_SEARCH_SPEC.md).
 - Native exact-search engine backed by SQLite
 - Structured JSON logging with credential redaction
 
-## In progress: Milestone 1, end-to-end native search
+**Milestone 1: end-to-end native search**
 
 - Local manifest connector (JSON Lines plus a mounted image folder)
-- Catalogue sync with content hashes, deletes, and job progress
-- `/v1` product API, replacing `/collections`
+- Catalogue sync with content hashes, deletes, and per-record job reports
+- `/v1` product API: tenants, sources, jobs, products, image and similar-product search, feedback
 - Product grouping, so results are products rather than image rows
-- Wiring the native engine into the API
-- An example catalogue that runs with no external account
+- The native engine serves `/v1`; `docker compose up` needs no Qdrant
+- A bundled example catalogue of 37 products with CC0 photos, synced on first start
+- A demo page at `/demo`
+- A relevance set of 28 real photos (`benchmarks/product_relevance.py`) and the
+  title bonus it justified
+- Exact search at 100,000 products in under 10 ms (`benchmarks/native_engine.py`)
 
 ## Next
 
-- A demo page: drop in an image, see results
+- A larger relevance set, with Recall@K and MRR checked in CI
+- Text and hybrid search on `/v1`
+- More reranking signals (category, attributes) next to the title bonus
+- Retire `/collections` once `/v1` covers it
+- A JavaScript client and embeddable widget
 - `PATCH` to update metadata without re-embedding
 - Negation and nested metadata filters
 - Qdrant payload indexes for fast filtered search on large collections
@@ -56,10 +64,16 @@ Milestones follow [the specification](VISUAL_PRODUCT_SEARCH_SPEC.md).
 ## Known limits
 
 - **One vector per catalogue image.** Query photos can be cropped, but a
-  cluttered catalogue photo is still embedded whole. Fixing that needs product
-  grouping first. See [ADR 0007](adr/0007-query-side-region-search.md).
-- **Indexing is synchronous.** Large backfills are many HTTP calls, not a job.
-- **One API key per server** on the current `/collections` API.
+  cluttered catalogue photo is still embedded whole. Product grouping now
+  exists, so cropped catalogue regions can be added as extra vectors of the
+  same product. See [ADR 0007](adr/0007-query-side-region-search.md).
+- **One API process per database.** Sync runs on a background thread inside it.
+  See [ADR 0008](adr/0008-shared-connection-and-in-process-jobs.md).
+- **Every sync re-reads every image** to hash it. See
+  [ADR 0009](adr/0009-snapshot-sync-and-image-serving.md).
+- **Exact search only.** Measured to 100,000 products; beyond that, measure
+  before adding an approximate index.
+- **One API key per server** on the legacy `/collections` API.
 
 ## Not planned
 

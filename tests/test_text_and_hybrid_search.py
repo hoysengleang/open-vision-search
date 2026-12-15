@@ -4,16 +4,18 @@ import pytest
 from fastapi.testclient import TestClient
 from PIL import Image
 
-from app.core.config import Settings
-from app.core.errors import BadRequestError
-from app.dependencies import get_search_service
-from app.embedding.base import EmbeddingProvider
-from app.main import app
-from app.schemas.collection import CollectionModelConfig
-from app.schemas.image import ImageSource
-from app.schemas.search import SearchResult
-from app.services.collection_metadata_service import CollectionMetadataService
-from app.services.search_service import SearchService
+from openvisionsearch.core.config import Settings
+from openvisionsearch.core.errors import BadRequestError
+from openvisionsearch.dependencies import get_search_service
+from openvisionsearch.embedding.base import EmbeddingProvider
+from openvisionsearch.main import app
+from openvisionsearch.schemas.collection import CollectionModelConfig
+from openvisionsearch.schemas.image import ImageSource
+from openvisionsearch.schemas.search import SearchResult
+from openvisionsearch.services.collection_metadata_service import (
+    CollectionMetadataService,
+)
+from openvisionsearch.services.search_service import SearchService
 
 IMAGE_VECTOR = [1.0, 0.0, 0.0]
 TEXT_VECTOR = [0.0, 1.0, 0.0]
@@ -183,7 +185,7 @@ class FakeSearchService:
 
     def search_text(self, **kwargs):
         self.calls.append(("text", kwargs))
-        from app.schemas.search import SearchResponse
+        from openvisionsearch.schemas.search import SearchResponse
 
         return SearchResponse(
             collection_name=kwargs["collection_name"],
@@ -193,7 +195,7 @@ class FakeSearchService:
 
     def search_hybrid(self, **kwargs):
         self.calls.append(("hybrid", kwargs))
-        from app.schemas.search import SearchResponse
+        from openvisionsearch.schemas.search import SearchResponse
 
         return SearchResponse(
             collection_name=kwargs["collection_name"],

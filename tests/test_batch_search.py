@@ -2,13 +2,15 @@ from pathlib import Path
 
 from PIL import Image
 
-from app.core.config import Settings
-from app.embedding.base import EmbeddingProvider
-from app.schemas.collection import CollectionModelConfig
-from app.schemas.image import ImageSource
-from app.schemas.search import SearchResult
-from app.services.collection_metadata_service import CollectionMetadataService
-from app.services.search_service import SearchService
+from openvisionsearch.core.config import Settings
+from openvisionsearch.embedding.base import EmbeddingProvider
+from openvisionsearch.schemas.collection import CollectionModelConfig
+from openvisionsearch.schemas.image import ImageSource
+from openvisionsearch.schemas.search import SearchResult
+from openvisionsearch.services.collection_metadata_service import (
+    CollectionMetadataService,
+)
+from openvisionsearch.services.search_service import SearchService
 
 
 class FakeImageLoader:

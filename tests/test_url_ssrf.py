@@ -5,9 +5,9 @@ from pathlib import Path
 import httpx
 import pytest
 
-from app.core.config import Settings
-from app.core.errors import BadRequestError
-from app.services.image_loader import ImageLoader
+from openvisionsearch.core.config import Settings
+from openvisionsearch.core.errors import BadRequestError
+from openvisionsearch.services.image_loader import ImageLoader
 
 CLOUD_METADATA = "http://169.254.169.254/latest/meta-data/"
 PUBLIC_ADDRESS = "93.184.216.34"

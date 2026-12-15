@@ -2,12 +2,26 @@
 
 ## Image framing
 
-The usual CLIP setup resizes the short side of an image and centre-crops it. On
-a portrait phone photo that cuts off about 40% of the frame, often including
-part of the product.
+The usual CLIP setup resizes the short side of an image and centre-crops it
+(`IMAGE_FRAMING=crop`, the default). `pad` fits the whole image into the square
+and pads the rest. Which one wins depends on the task, and we have measured
+both.
 
-`IMAGE_FRAMING=pad` (the default) fits the whole image into the square and pads
-the rest. Results on 300 portrait products, queried with degraded photos:
+**Real photos of other products of the same kind** (`benchmarks/product_relevance.py`,
+28 CC0 shopper-style photos against the 37-product example catalogue, `/v1`):
+
+| Framing | Title bonus | R@1 | R@4 | MRR |
+| --- | --- | --- | --- | --- |
+| `pad` | off | 0.68 | 0.75 | 0.731 |
+| `crop` | off | 0.82 | 1.00 | 0.890 |
+| `crop` (default) | 0.5 (default) | 0.89 | 1.00 | 0.929 |
+
+This is what a shopper does: photograph something similar, not the catalogue
+picture itself. Crop wins here, probably because it keeps the product large in
+the frame and drops background, which matters more than seeing the edges.
+
+**Degraded copies of the catalogue image itself** (`benchmarks/relevance.py`,
+300 synthetic portrait products):
 
 | Framing | Views | Recall@1 | Recall@5 | Index | Query |
 | --- | --- | --- | --- | --- | --- |
@@ -15,13 +29,34 @@ the rest. Results on 300 portrait products, queried with degraded photos:
 | `pad` | 1 | 90.0% | 100% | 6 ms | 16 ms |
 | `pad` | 3 | 95.0% | 100% | 16 ms | 25 ms |
 
-Padding is no slower, and on square images it gives identical results.
-`EMBED_VIEWS=3` also averages in a centre crop and a mirrored copy, which adds
-about 5 points of Recall@1 for roughly twice the indexing time.
+Here padding wins, because nothing is cut off a tall image. If your shoppers
+mostly re-photograph the exact catalogue picture, or your products are tall
+and thin, measure `pad` on your own photos.
 
-Both settings change the vectors, so each collection remembers the framing it
-was built with. Changing the server default does not affect existing
-collections. To use a new setting, create a new collection and re-index.
+`EMBED_VIEWS=3` also averages in extra views. On the real-photo set it did not
+beat plain `crop` (R@1 0.86 vs 0.82, R@4 0.96 vs 1.00) and it doubles indexing
+time, so it stays off.
+
+Both settings change the vectors. On `/v1` the stored model version includes
+them, so changing either makes the server re-sync every source at the next
+start, and nothing old is compared with anything new. Each legacy collection
+remembers the framing it was built with; changing the default does not affect
+existing collections.
+
+## The title bonus (`/v1`)
+
+CLIP can also compare a photo with text. During sync, every product's title is
+embedded as `a photo of <title>`. At search time, the visual shortlist (the
+best `limit × SEARCH_CANDIDATE_MULTIPLIER` products by photo) is reordered by
+
+```text
+score = visual_score + TEXT_MATCH_WEIGHT × similarity(photo, "a photo of <title>")
+```
+
+It only reorders products the photo already resembles, so a well-named but
+unrelated product can't jump in. Products without a title get no bonus. Set
+`TEXT_MATCH_WEIGHT=0` to turn it off. It helps when titles say what the thing
+is ("Enamel Camp Mug"). It does little for titles like "SKU-4471 V2".
 
 ## One collection, one model
 

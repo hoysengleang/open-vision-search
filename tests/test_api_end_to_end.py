@@ -13,8 +13,8 @@ from fastapi.testclient import TestClient
 from PIL import Image
 from qdrant_client import QdrantClient
 
-from app.core.config import Settings
-from app.dependencies import (
+from openvisionsearch.core.config import Settings
+from openvisionsearch.dependencies import (
     get_collection_service,
     get_embedding_manager,
     get_indexing_service,
@@ -22,16 +22,18 @@ from app.dependencies import (
     get_search_service,
     get_vector_service,
 )
-from app.embedding.base import EmbeddingProvider
-from app.embedding.manager import EmbeddingManager
-from app.embedding.registry import EmbeddingProviderRegistry
-from app.main import create_app
-from app.services.collection_metadata_service import CollectionMetadataService
-from app.services.collection_service import CollectionService
-from app.services.image_loader import ImageLoader
-from app.services.indexing_service import IndexingService
-from app.services.search_service import SearchService
-from app.services.vector_service import VectorService
+from openvisionsearch.embedding.base import EmbeddingProvider
+from openvisionsearch.embedding.manager import EmbeddingManager
+from openvisionsearch.embedding.registry import EmbeddingProviderRegistry
+from openvisionsearch.main import create_app
+from openvisionsearch.services.collection_metadata_service import (
+    CollectionMetadataService,
+)
+from openvisionsearch.services.collection_service import CollectionService
+from openvisionsearch.services.image_loader import ImageLoader
+from openvisionsearch.services.indexing_service import IndexingService
+from openvisionsearch.services.search_service import SearchService
+from openvisionsearch.services.vector_service import VectorService
 
 COLORS = {
     "red": (255, 0, 0),
@@ -160,7 +162,7 @@ def test_health(api) -> None:
     body = api.get("/health").json()
     assert body["status"] == "ok"
     assert body["app_name"] == "OpenVisionSearch"
-    assert body["search_engine"] == "qdrant"
+    assert body["search_engine"] == "native"
     assert "qdrant" not in body, "the probe must be opt-in"
 
 

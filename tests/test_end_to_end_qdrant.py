@@ -11,21 +11,23 @@ import pytest
 from PIL import Image
 from qdrant_client import QdrantClient
 
-from app.core.config import Settings
-from app.core.errors import ResourceNotFoundError
-from app.embedding.base import EmbeddingProvider
-from app.embedding.manager import EmbeddingManager
-from app.embedding.registry import EmbeddingProviderRegistry
-from app.schemas.collection import CollectionCreateRequest
-from app.schemas.image import ImageSource
-from app.schemas.index import IndexRequest
-from app.schemas.search import SearchRequest
-from app.services.collection_metadata_service import CollectionMetadataService
-from app.services.collection_service import CollectionService
-from app.services.image_loader import ImageLoader
-from app.services.indexing_service import IndexingService
-from app.services.search_service import SearchService
-from app.services.vector_service import VectorService
+from openvisionsearch.core.config import Settings
+from openvisionsearch.core.errors import ResourceNotFoundError
+from openvisionsearch.embedding.base import EmbeddingProvider
+from openvisionsearch.embedding.manager import EmbeddingManager
+from openvisionsearch.embedding.registry import EmbeddingProviderRegistry
+from openvisionsearch.schemas.collection import CollectionCreateRequest
+from openvisionsearch.schemas.image import ImageSource
+from openvisionsearch.schemas.index import IndexRequest
+from openvisionsearch.schemas.search import SearchRequest
+from openvisionsearch.services.collection_metadata_service import (
+    CollectionMetadataService,
+)
+from openvisionsearch.services.collection_service import CollectionService
+from openvisionsearch.services.image_loader import ImageLoader
+from openvisionsearch.services.indexing_service import IndexingService
+from openvisionsearch.services.search_service import SearchService
+from openvisionsearch.services.vector_service import VectorService
 
 COLORS = {
     "red": (255, 0, 0),

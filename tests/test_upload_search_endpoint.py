@@ -4,14 +4,16 @@ from pathlib import Path
 from fastapi.testclient import TestClient
 from PIL import Image
 
-from app.core.config import Settings
-from app.dependencies import get_search_service
-from app.embedding.base import EmbeddingProvider
-from app.main import app
-from app.schemas.collection import CollectionModelConfig
-from app.schemas.search import SearchResult
-from app.services.collection_metadata_service import CollectionMetadataService
-from app.services.search_service import SearchService
+from openvisionsearch.core.config import Settings
+from openvisionsearch.dependencies import get_search_service
+from openvisionsearch.embedding.base import EmbeddingProvider
+from openvisionsearch.main import app
+from openvisionsearch.schemas.collection import CollectionModelConfig
+from openvisionsearch.schemas.search import SearchResult
+from openvisionsearch.services.collection_metadata_service import (
+    CollectionMetadataService,
+)
+from openvisionsearch.services.search_service import SearchService
 
 
 class FakeImageLoader:

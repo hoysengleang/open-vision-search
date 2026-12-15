@@ -1,8 +1,8 @@
 from fastapi.testclient import TestClient
 
-from app.core.config import Settings, get_settings
-from app.dependencies import get_collection_service
-from app.main import app
+from openvisionsearch.core.config import Settings, get_settings
+from openvisionsearch.dependencies import get_collection_service
+from openvisionsearch.main import app
 
 
 class FakeCollectionService:

@@ -5,8 +5,8 @@ from io import BytesIO
 import pytest
 from PIL import Image
 
-from app.core.errors import ImageTooLargeError
-from app.utils.image_utils import validate_and_load_image
+from openvisionsearch.core.errors import ImageTooLargeError
+from openvisionsearch.utils.image_utils import validate_and_load_image
 
 
 def jpeg_with_orientation(orientation: int) -> bytes:

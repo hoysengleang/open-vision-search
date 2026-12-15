@@ -7,16 +7,18 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from app.core import errors as errors_module
-from app.core.config import Settings
-from app.main import app
+from openvisionsearch.core import errors as errors_module
+from openvisionsearch.core.config import Settings
+from openvisionsearch.main import app
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 README = (REPO_ROOT / "README.md").read_text()
 API_REFERENCE = (REPO_ROOT / "docs" / "api-reference.md").read_text()
 CONFIGURATION = (REPO_ROOT / "docs" / "configuration.md").read_text()
 ENV_EXAMPLE = (REPO_ROOT / ".env.example").read_text()
-APP_SOURCE = "\n".join(path.read_text() for path in (REPO_ROOT / "app").rglob("*.py"))
+APP_SOURCE = "\n".join(
+    path.read_text() for path in (REPO_ROOT / "openvisionsearch").rglob("*.py")
+)
 
 #: Read by the container command or Compose rather than by Python.
 PROCESS_LEVEL_SETTINGS = {"APP_HOST", "APP_PORT", "APP_ENV", "APP_VERSION"}
@@ -30,7 +32,7 @@ def test_env_template_is_a_valid_runtime_configuration(monkeypatch) -> None:
     monkeypatch.delenv("SEARCH_ENGINE", raising=False)
     settings = Settings(_env_file=REPO_ROOT / ".env.example")
 
-    assert settings.search_engine == "qdrant"
+    assert settings.search_engine == "native"
 
 
 @pytest.mark.parametrize("alias", SETTING_ALIASES)
@@ -89,7 +91,7 @@ def raised_error_codes() -> set:
     }
 
     codes = set()
-    for path in (REPO_ROOT / "app").rglob("*.py"):
+    for path in (REPO_ROOT / "openvisionsearch").rglob("*.py"):
         for node in ast.walk(ast.parse(path.read_text())):
             call = None
             if isinstance(node, ast.Raise) and isinstance(node.exc, ast.Call):

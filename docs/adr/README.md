@@ -13,3 +13,7 @@ rewritten; supersede instead.
 | [0005](0005-vector-persistence-format.md) | Vectors persisted as little-endian float32 blobs | Accepted |
 | [0006](0006-lazy-native-engine-cache.md) | Native vectors load lazily per tenant and model | Accepted |
 | [0007](0007-query-side-region-search.md) | Region search is query-side only, and detection ships switched off | Accepted |
+| [0008](0008-shared-connection-and-in-process-jobs.md) | One SQLite connection behind one lock, and in-process sync jobs | Accepted |
+| [0009](0009-snapshot-sync-and-image-serving.md) | Manifest sync is a snapshot; images are served from the source | Accepted |
+| [0010](0010-crop-framing-and-title-bonus.md) | Centre-crop framing and a title bonus, chosen by measurement | Accepted |
+| [0011](0011-package-name-cli-and-releases.md) | Ship as the `openvisionsearch` package, with a CLI and tagged releases | Accepted |

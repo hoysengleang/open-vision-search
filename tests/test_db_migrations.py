@@ -4,8 +4,8 @@ import sqlite3
 
 import pytest
 
-from app.db import connect, migrate
-from app.db.migrator import MigrationError, discover_migrations
+from openvisionsearch.db import connect, migrate
+from openvisionsearch.db.migrator import MigrationError, discover_migrations
 
 EXPECTED_TABLES = {
     "api_keys",
@@ -39,7 +39,7 @@ def test_migrations_record_what_they_applied(db) -> None:
         row["version"] for row in db.execute("SELECT version FROM schema_migrations")
     ]
 
-    assert versions == ["0001"]
+    assert versions == ["0001", "0002"]
 
 
 def test_foreign_keys_are_enforced(db) -> None:

@@ -1,8 +1,8 @@
 from fastapi.testclient import TestClient
 
-from app.dependencies import get_embedding_manager, get_qdrant_client
-from app.embedding.base import EmbeddingModelMetadata
-from app.main import app
+from openvisionsearch.dependencies import get_embedding_manager, get_qdrant_client
+from openvisionsearch.embedding.base import EmbeddingModelMetadata
+from openvisionsearch.main import app
 
 
 class FakeQdrantInfo:
@@ -41,7 +41,7 @@ def test_health_does_not_touch_qdrant_by_default() -> None:
     assert response.status_code == 200
     body = response.json()
     assert body["status"] == "ok"
-    assert body["search_engine"] == "qdrant"
+    assert body["search_engine"] == "native"
     assert "qdrant" not in body, "the probe must be opt-in"
 
 

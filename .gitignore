@@ -11,5 +11,11 @@ htmlcov/
 
 # Runtime state
 data/collections.json
+data/app.db*
 data/images/*
 !data/images/.gitkeep
+
+# Packaging output
+dist/
+build/
+*.egg-info/
