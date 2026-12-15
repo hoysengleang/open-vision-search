@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
 from typing import Any
 
@@ -78,16 +79,18 @@ class ConnectorFactory:
         return {"path": path.strip(), "manifest": manifest}
 
     def _resolve_inside_root(self, path: str) -> Path:
-        root = self.source_root.resolve()
-        candidate = Path(path)
-        resolved = (candidate if candidate.is_absolute() else root / candidate).resolve()
-        if resolved != root and root not in resolved.parents:
+        # realpath follows symlinks, so a link inside the root that points
+        # outside it is refused too. An absolute ``path`` replaces the root in
+        # join() and is then held to the same check.
+        root = os.path.realpath(self.source_root)
+        resolved = os.path.realpath(os.path.join(root, path))
+        if resolved != root and not resolved.startswith(root + os.sep):
             raise BadRequestError(
                 message="Source path must be inside SOURCE_ROOT",
                 code="SOURCE_PATH_NOT_ALLOWED",
-                details={"path": path, "source_root": str(root)},
+                details={"path": path, "source_root": root},
             )
-        return resolved
+        return Path(resolved)
 
 
 def _invalid_config(message: str, *, allowed: list) -> BadRequestError:

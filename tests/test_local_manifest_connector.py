@@ -151,3 +151,22 @@ def test_loader_reads_bytes_without_decoding(tmp_path) -> None:
 
     assert raw.data == b"\x89PNG-ish"
     assert raw.extension == ".png"
+
+
+def test_a_symlink_out_of_the_source_root_is_refused(v1, factory, tmp_path) -> None:
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    (v1.source_root / "sneaky").symlink_to(outside, target_is_directory=True)
+
+    with pytest.raises(BadRequestError) as caught:
+        factory.normalize_config("local_manifest", {"path": "sneaky"})
+    assert caught.value.code == "SOURCE_PATH_NOT_ALLOWED"
+
+
+def test_a_sibling_folder_sharing_the_root_prefix_is_refused(v1, factory) -> None:
+    """'/sources-evil' starts with '/sources' but is not inside it."""
+    sibling = v1.source_root.parent / (v1.source_root.name + "-evil")
+    sibling.mkdir()
+
+    with pytest.raises(BadRequestError):
+        factory.normalize_config("local_manifest", {"path": str(sibling)})
