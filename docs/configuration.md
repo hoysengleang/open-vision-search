@@ -16,7 +16,7 @@ cp .env.example .env
 | `APP_DATA_DIR` | `data` | Where SQLite and other durable state live |
 | `LOG_LEVEL` | `INFO` | Root log level |
 | `LOG_JSON` | `true` | Structured JSON logs with credentials redacted |
-| `SEARCH_ENGINE` | `native` | Engine behind `/v1`. `native` keeps vectors in SQLite and needs nothing else. `qdrant` is accepted but can't serve `/v1` yet. The legacy `/collections` API always uses `QDRANT_URL` |
+| `SEARCH_ENGINE` | `native` | Engine behind `/v1`. `native` keeps vectors in SQLite and needs nothing else. `qdrant` can't serve `/v1` yet: the server starts with only the legacy API, and `/ready` returns 503. The legacy `/collections` API always uses `QDRANT_URL` |
 | `API_PREFIX` | empty | Prefix applied to every route |
 | `API_KEY` | empty | Legacy `/collections` API only: when set, those routes require `X-API-Key`. `/v1` uses tenant keys instead |
 | `ADMIN_API_KEY` | empty | At least 16 characters. Registered at startup as the administrative key, which can call `POST /v1/tenants`. Changing it and restarting revokes the old value |

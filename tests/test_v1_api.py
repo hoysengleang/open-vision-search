@@ -1,8 +1,13 @@
 """The /v1 API end to end over HTTP: connect, sync, search, feedback."""
 
-import pytest
+import asyncio
 
+import pytest
+from fastapi.testclient import TestClient
+
+from openvisionsearch.core.config import Settings
 from openvisionsearch.db.repositories import JobRepository
+from openvisionsearch.main import create_app
 from openvisionsearch.models import Job, JobType
 from tests.v1_helpers import BLUE, DARK_RED, GREEN, RED, png_bytes, product
 
@@ -207,6 +212,25 @@ def test_a_file_that_is_not_an_image_is_rejected(shop_api) -> None:
     assert response.json()["error"]["code"] == "INVALID_IMAGE"
 
 
+def test_image_search_does_not_block_the_event_loop(v1, shop_api, monkeypatch) -> None:
+    client, *_ = shop_api
+    search_image = v1.search.search_image
+    on_event_loop = []
+
+    def spy(*args, **kwargs):
+        try:
+            asyncio.get_running_loop()
+            on_event_loop.append(True)
+        except RuntimeError:
+            on_event_loop.append(False)
+        return search_image(*args, **kwargs)
+
+    monkeypatch.setattr(v1.search, "search_image", spy)
+
+    assert search(client, RED).status_code == 200
+    assert on_event_loop == [False]
+
+
 def test_similar_products_exclude_the_product_itself(shop_api) -> None:
     client, *_ = shop_api
     red_shoe = search(client, RED).json()["results"][0]["product"]["id"]
@@ -345,3 +369,14 @@ def test_the_demo_page_is_served_without_credentials(v1) -> None:
     assert response.status_code == 200
     assert "OpenVisionSearch" in response.text
     assert "frame-ancestors 'none'" in response.headers["content-security-policy"]
+
+
+def test_the_demo_page_follows_the_api_prefix() -> None:
+    client = TestClient(create_app(Settings(API_PREFIX="/visual-search")))
+
+    response = client.get("/visual-search/demo")
+
+    assert response.status_code == 200
+    # Every call goes through the helper that adds the prefix.
+    assert 'api("/v1' not in response.text
+    assert 'api(prefix + "/v1" + path' in response.text

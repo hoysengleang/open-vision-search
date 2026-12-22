@@ -1,6 +1,7 @@
 from typing import Optional
 
 from fastapi import APIRouter, Body, Depends, File, Form, UploadFile, status
+from fastapi.concurrency import run_in_threadpool
 
 from openvisionsearch.api.form_parsing import (
     parse_crop_form_fields,
@@ -51,7 +52,10 @@ async def search_by_image(
     image_bytes = await read_upload_within_limit(
         image, max_bytes=settings.max_image_size_bytes
     )
-    outcome = service.search_image(
+    # Decoding and inference are slow and synchronous; on the event loop they
+    # would stall every other request.
+    outcome = await run_in_threadpool(
+        service.search_image,
         tenant_id,
         image_bytes=image_bytes,
         limit=limit,

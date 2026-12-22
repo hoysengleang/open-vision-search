@@ -52,6 +52,7 @@ __all__ = [
     "get_search_service",
     "get_sync_service",
     "get_vector_service",
+    "product_api_available",
 ]
 
 
@@ -112,6 +113,11 @@ SEARCH_ENGINE_BUILDERS = {
         database.connection, lock=database.lock
     ),
 }
+
+
+def product_api_available() -> bool:
+    """Whether SEARCH_ENGINE names an engine that can serve the /v1 API."""
+    return get_settings().search_engine in SEARCH_ENGINE_BUILDERS
 
 
 @lru_cache

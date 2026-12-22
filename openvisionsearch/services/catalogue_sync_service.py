@@ -477,7 +477,8 @@ class CatalogueSyncService:
 
         Returns ``(vector, hash)``: a vector to store, or ``(None, hash)`` when
         the stored one is current, or ``(None, None)`` when there is nothing to
-        store. A failure only costs the bonus, so it is reported, not raised.
+        store and any old vector must go. A failure only costs the bonus, so it
+        is reported, not raised; the next sync tries again.
         """
         provider = self.embedding_manager.get_default_provider()
         prompt = title_prompt(source_product.title)
@@ -493,7 +494,8 @@ class CatalogueSyncService:
                 message=f"Title embedding failed: {_describe(exc)}",
                 external_id=source_product.external_id,
             )
-            return None, stored_hash
+            # The stored vector describes the previous title.
+            return None, None
         report.titles_embedded += 1
         return vector, text_hash
 
@@ -596,7 +598,7 @@ class CatalogueSyncService:
                     text_hash=text_hash,
                 )
             elif text_hash is None:
-                # No title any more: a stale title must not keep scoring.
+                # No title, or no vector for it: a stale one must not keep scoring.
                 text_vectors.delete(product_id)
 
     def _delete_missing(

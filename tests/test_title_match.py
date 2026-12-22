@@ -98,6 +98,46 @@ def test_titles_are_embedded_once_and_follow_changes(harness) -> None:
     assert len(stored) == 1, "B-HAT lost its title, so its old title vector must go"
 
 
+def test_a_failed_title_embedding_drops_the_old_title(harness, monkeypatch) -> None:
+    v1 = harness()
+    tenant_id, source_id, shop = two_grey_hats(v1)
+    v1.sync(tenant_id, source_id)
+    shop.write(
+        [
+            product("A-HAT", "a.png", title="Blue Hat"),
+            product("B-HAT", "b.png", title="Green Hat"),
+            product("C-HAT", "c.png"),
+        ]
+    )
+
+    def fail(text):
+        raise RuntimeError("model unavailable")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(v1.embedding_manager.provider, "embed_text", fail)
+        failed = v1.sync(tenant_id, source_id)
+
+    products = v1.catalogue.list_products(tenant_id, limit=10, offset=0)[0]
+    ids = {p.external_id: p.id for p in products}
+
+    def titled() -> set:
+        with v1.database.session() as connection:
+            vectors = TextVectorRepository(connection, tenant_id=tenant_id)
+            return {
+                external_id
+                for external_id, product_id in ids.items()
+                if vectors.text_hash(product_id, v1.embedding_manager.model_version)
+            }
+
+    assert failed.progress["titles_embedded"] == 0
+    assert titled() == {"A-HAT"}, "B-HAT must not keep scoring as a red hat"
+
+    retried = v1.sync(tenant_id, source_id)
+
+    assert retried.progress["titles_embedded"] == 1
+    assert titled() == {"A-HAT", "B-HAT"}
+
+
 def test_the_bonus_never_brings_in_a_product_outside_the_filters(harness) -> None:
     v1 = harness()
     tenant_id, _ = v1.tenant()

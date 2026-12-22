@@ -141,6 +141,11 @@
     return response;
   }
 
+  // The page is served at API_PREFIX + "/demo", so its own address gives the
+  // prefix. Image URLs from the API already include it; those use api().
+  const prefix = location.pathname.replace(/\/demo\/?$/, "");
+  const v1 = (path, options) => api(prefix + "/v1" + path, options);
+
   async function imageSrc(url) {
     // Merchant-hosted images load directly; ours need the API key header.
     if (/^https?:\/\//i.test(url)) return url;
@@ -225,7 +230,7 @@
   }
 
   async function loadCatalogue() {
-    const body = await (await api("/v1/products?limit=100")).json();
+    const body = await (await v1("/products?limit=100")).json();
     const categories = [...new Set(body.products.map((p) => p.category).filter(Boolean))].sort();
     const select = $("category");
     const current = select.value;
@@ -237,7 +242,7 @@
 
   async function watchSync() {
     clearTimeout(state.poll);
-    const { sources } = await (await api("/v1/sources")).json();
+    const { sources } = await (await v1("/sources")).json();
     if (!sources.length) { setStatus("This tenant has no sources yet. Register one with POST /v1/sources."); return; }
     const job = sources[0].last_job;
     const bar = $("sync-bar");
@@ -320,7 +325,7 @@
     form.append("limit", "12");
     for (const [name, value] of Object.entries(filters({}))) form.append(name, String(value));
     $("search").disabled = true;
-    try { showResults("Results for your photo", await (await api("/v1/search/image", { method: "POST", body: form })).json()); }
+    try { showResults("Results for your photo", await (await v1("/search/image", { method: "POST", body: form })).json()); }
     catch (error) { setStatus(error.message, true); }
     finally { $("search").disabled = false; }
   }
@@ -328,7 +333,7 @@
 
   async function findSimilar(product) {
     try {
-      const body = await (await api("/v1/search/products/" + encodeURIComponent(product.id) + "/similar", {
+      const body = await (await v1("/search/products/" + encodeURIComponent(product.id) + "/similar", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(filters({ limit: 12 })),
@@ -340,7 +345,7 @@
   async function feedback(event, productId, position) {
     if (!state.searchId) return;
     try {
-      await api("/v1/search/" + encodeURIComponent(state.searchId) + "/feedback", {
+      await v1("/search/" + encodeURIComponent(state.searchId) + "/feedback", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ event, product_id: productId, position }),

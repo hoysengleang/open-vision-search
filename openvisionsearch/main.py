@@ -1,3 +1,4 @@
+import logging
 from contextlib import asynccontextmanager
 from typing import Optional
 
@@ -16,7 +17,10 @@ from openvisionsearch.dependencies import (
     get_embedding_manager,
     get_image_loader,
     get_job_runner,
+    product_api_available,
 )
+
+logger = logging.getLogger(__name__)
 
 # Pinned so the docs page cannot change under a running deployment.
 SCALAR_SCRIPT_URL = (
@@ -67,9 +71,16 @@ async def lifespan(app: FastAPI):
     # Built here, on one thread, so the sync worker and the warmup below share
     # one provider instead of racing to construct (and load) two.
     provider = get_embedding_manager().get_default_provider()
-    # Before warmup, so the demo sync is queued as early as possible; it waits
-    # for the model on the worker thread instead of delaying startup.
-    get_bootstrap_service().run()
+    if product_api_available():
+        # Before warmup, so the demo sync is queued as early as possible; it
+        # waits for the model on the worker thread instead of delaying startup.
+        get_bootstrap_service().run()
+    else:
+        # Bootstrap only prepares /v1. The legacy API must still start.
+        logger.warning(
+            "SEARCH_ENGINE cannot serve the /v1 API; only the legacy API is available",
+            extra={"search_engine": settings.search_engine},
+        )
     if settings.warmup_model_on_startup:
         provider.warmup()
     try:
