@@ -44,6 +44,7 @@ from openvisionsearch.search_engines.base import (
     VectorHit,
     VectorSearchRequest,
 )
+from openvisionsearch.search_engines.native import SCORE_DECIMALS
 from openvisionsearch.services.catalogue_service import CatalogueService
 from openvisionsearch.services.image_loader import ImageLoader, RawImage
 from openvisionsearch.utils.ids import random_id
@@ -377,7 +378,14 @@ class ProductSearchService:
             )
             for match in matches
         ]
-        ranked.sort(key=lambda entry: (-entry.score, entry.match.product_id))
+        # Rounded like the engine's ordering, so ties break the same way on
+        # every machine.
+        ranked.sort(
+            key=lambda entry: (
+                -round(entry.score, SCORE_DECIMALS),
+                entry.match.product_id,
+            )
+        )
         return ranked[:limit]
 
     def _outcome(

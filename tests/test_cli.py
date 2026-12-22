@@ -44,8 +44,14 @@ def test_create_tenant_prints_a_working_key_once(tmp_path) -> None:
 
 
 def test_demo_points_the_server_at_the_bundled_catalogue(monkeypatch, tmp_path) -> None:
-    for name in ("APP_DATA_DIR", "SOURCE_ROOT", "DEMO_API_KEY", "LOG_JSON"):
-        monkeypatch.delenv(name, raising=False)
+    # The CLI writes os.environ directly. A private copy keeps those writes from
+    # leaking into later tests, where they would override explicit Settings.
+    environment = {
+        name: value
+        for name, value in os.environ.items()
+        if name not in ("APP_DATA_DIR", "SOURCE_ROOT", "DEMO_API_KEY", "LOG_JSON")
+    }
+    monkeypatch.setattr(os, "environ", environment)
     started = {}
     monkeypatch.setattr(
         cli, "_run", lambda host, port: started.update(host=host, port=port) or 0
@@ -60,8 +66,6 @@ def test_demo_points_the_server_at_the_bundled_catalogue(monkeypatch, tmp_path) 
     assert os.environ["SOURCE_ROOT"] == str(DEMO_ROOT)
     assert os.environ["APP_DATA_DIR"] == str(tmp_path.resolve())
     assert os.environ["DEMO_API_KEY"] == cli.DEMO_KEY
-    for name in ("APP_DATA_DIR", "SOURCE_ROOT", "DEMO_API_KEY", "LOG_JSON"):
-        monkeypatch.delenv(name, raising=False)
 
 
 def test_the_bundled_catalogue_ships_with_the_package() -> None:

@@ -34,6 +34,13 @@ PRODUCT_FILTER_FIELDS = frozenset({"brand", "category", "in_stock", "price"})
 COLUMN_FILTERS = {"brand": "brand", "category": "category", "in_stock": "in_stock"}
 NUMERIC_COLUMNS = {"price": "price"}
 RANGE_SQL = {"gt": ">", "gte": ">=", "lt": "<", "lte": "<="}
+#: Far below any meaningful difference in similarity, far above float noise.
+SCORE_DECIMALS = 6
+
+
+def ranking_key(scores):
+    """Scores as compared for ordering; returned scores stay exact."""
+    return np.round(scores, SCORE_DECIMALS)
 
 
 @dataclass(frozen=True)
@@ -139,17 +146,21 @@ class NativeSearchEngine(SearchEngine):
         # One BLAS pass over the whole matrix beats copying the candidate rows
         # out first, even when filters leave only a few of them.
         candidate_scores = (index.matrix @ query_array)[candidates]
+        # Order by rounded scores: BLAS may sum in a different order on another
+        # CPU, and identical images must not swap places between machines.
+        ranking = ranking_key(candidate_scores)
         count = min(request.limit, candidates.size)
         if count < candidates.size:
             # Keep everything tied with the k-th best score, so the final
             # (score, vector id) ordering is exact even at the cut-off.
-            kth_best = np.partition(candidate_scores, candidates.size - count)[
+            kth_best = np.partition(ranking, candidates.size - count)[
                 candidates.size - count
             ]
-            keep = candidate_scores >= kth_best
-            candidates, candidate_scores = candidates[keep], candidate_scores[keep]
+            keep = ranking >= kth_best
+            candidates = candidates[keep]
+            candidate_scores, ranking = candidate_scores[keep], ranking[keep]
 
-        order = np.lexsort((candidates, -candidate_scores))[:count]
+        order = np.lexsort((candidates, -ranking))[:count]
         return [
             VectorHit(
                 vector_id=index.vector_ids[position],
