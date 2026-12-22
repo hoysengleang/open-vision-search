@@ -92,13 +92,15 @@ def _demo(arguments: argparse.Namespace) -> int:
     arguments.data_dir = arguments.data_dir.expanduser().resolve()
     os.environ["APP_DATA_DIR"] = str(arguments.data_dir)
     os.environ["SOURCE_ROOT"] = str(DEMO_ROOT)
+    # The built-in key is public, so it is safe to show. One the user set is not.
+    shown_key = "the DEMO_API_KEY you set" if "DEMO_API_KEY" in os.environ else DEMO_KEY
     os.environ.setdefault("DEMO_API_KEY", DEMO_KEY)
     os.environ.setdefault("LOG_JSON", "false")
     url = f"http://{_browser_host(arguments.host)}:{arguments.port}/demo"
     print(
         f"OpenVisionSearch {__version__} demo\n"
         f"  page:     {url}\n"
-        f"  API key:  {os.environ['DEMO_API_KEY']}\n"
+        f"  API key:  {shown_key}\n"
         f"  data:     {arguments.data_dir}\n"
         "The first run downloads the model (about 600 MB) and indexes 37 example\n"
         "products; the page shows progress. Press Ctrl+C to stop.\n",

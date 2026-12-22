@@ -43,6 +43,22 @@ def test_create_tenant_prints_a_working_key_once(tmp_path) -> None:
     assert key not in (tmp_path / "app.db").read_bytes().decode("latin-1")
 
 
+@pytest.mark.parametrize("own_key", [None, "a-private-key-of-mine"])
+def test_demo_prints_only_the_public_key(monkeypatch, capsys, tmp_path, own_key) -> None:
+    environment = {k: v for k, v in os.environ.items() if k != "DEMO_API_KEY"}
+    if own_key:
+        environment["DEMO_API_KEY"] = own_key
+    monkeypatch.setattr(os, "environ", environment)
+    monkeypatch.setattr(cli, "_run", lambda host, port: 0)
+
+    assert cli.main(["demo", "--no-browser", "--data-dir", str(tmp_path)]) == 0
+
+    printed = capsys.readouterr().out
+    assert (cli.DEMO_KEY in printed) is (own_key is None)
+    assert "a-private-key-of-mine" not in printed
+    assert os.environ["DEMO_API_KEY"] == (own_key or cli.DEMO_KEY)
+
+
 def test_demo_points_the_server_at_the_bundled_catalogue(monkeypatch, tmp_path) -> None:
     # The CLI writes os.environ directly. A private copy keeps those writes from
     # leaking into later tests, where they would override explicit Settings.
