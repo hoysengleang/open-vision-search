@@ -1,8 +1,16 @@
 """API keys resolve to exactly one tenant, and nothing is stored in plaintext."""
 
+from hashlib import pbkdf2_hmac
+
 import pytest
 
-from openvisionsearch.auth import authenticate, generate_api_key, hash_api_key
+from openvisionsearch.auth import (
+    authenticate,
+    generate_api_key,
+    hash_api_key,
+    hash_presented_key,
+)
+from openvisionsearch.auth.api_keys import KEY_HASH_ITERATIONS, KEY_HASH_SALT
 from openvisionsearch.core.errors import UnauthorizedError
 from openvisionsearch.db import transaction
 from openvisionsearch.db.repositories import ApiKeyRepository, TenantRepository
@@ -55,7 +63,7 @@ def keys(db):
 
 def resolve(db, presented):
     return authenticate(
-        presented,
+        hash_presented_key(presented),
         api_key_repository=ApiKeyRepository(db),
         tenant_repository=TenantRepository(db),
     )
@@ -74,6 +82,13 @@ def test_plaintext_keys_are_never_stored(keys) -> None:
 
     assert all(value not in stored for value in plaintext.values())
     assert all(len(value) == 64 for value in stored)
+
+
+def test_keys_are_stored_with_a_slow_password_hash() -> None:
+    expected = pbkdf2_hmac("sha256", b"a-chosen-key-1234", KEY_HASH_SALT, 600_000)
+
+    assert KEY_HASH_ITERATIONS == 600_000
+    assert hash_api_key(" a-chosen-key-1234 ") == expected.hex()
 
 
 def test_a_tenant_key_resolves_to_its_tenant(keys) -> None:
@@ -118,7 +133,9 @@ def test_a_suspended_tenant_cannot_authenticate(keys) -> None:
     assert exc_info.value.code == "TENANT_SUSPENDED"
 
 
-@pytest.mark.parametrize("presented", [None, "", "   ", "ovs_wrong", "not-a-key"])
+@pytest.mark.parametrize(
+    "presented", [None, "", "   ", "ovs_wrong", "not-a-key-but-long-enough"]
+)
 def test_missing_or_unknown_keys_are_refused(keys, presented) -> None:
     db, _ = keys
 

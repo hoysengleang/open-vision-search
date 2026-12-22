@@ -1,7 +1,7 @@
 """API key issuing and verification.
 
-Keys are stored only as SHA-256 hashes, so a leaked database does not expose
-working credentials. The plaintext is returned once, when the key is created.
+Keys are stored only as PBKDF2 hashes, so a leaked database does not expose
+working credentials, even when a person chose the key (ADR 0012).
 """
 
 from __future__ import annotations
@@ -9,15 +9,22 @@ from __future__ import annotations
 import secrets
 from dataclasses import dataclass
 from datetime import datetime, timezone
-from hashlib import sha256
+from functools import lru_cache
+from hashlib import pbkdf2_hmac
 from hmac import compare_digest
 from typing import Optional
 
+from openvisionsearch.core.config import MIN_API_KEY_LENGTH
 from openvisionsearch.core.errors import UnauthorizedError
 from openvisionsearch.models import Tenant
 
 API_KEY_PREFIX = "ovs_"
 API_KEY_BYTES = 32
+
+#: Changing either value makes every stored key stop working.
+KEY_HASH_ITERATIONS = 600_000
+#: Shared by all keys, because a key is found by looking up its hash.
+KEY_HASH_SALT = b"openvisionsearch/api-key/v1"
 
 
 def generate_api_key() -> str:
@@ -26,7 +33,30 @@ def generate_api_key() -> str:
 
 
 def hash_api_key(api_key: str) -> str:
-    return sha256(api_key.strip().encode("utf-8")).hexdigest()
+    """Hash a key for storage or lookup.
+
+    The first call for a key is slow on purpose (about 0.1 s), so never make it
+    while holding the database lock.
+    """
+    return _derive(api_key.strip())
+
+
+@lru_cache(maxsize=1024)
+def _derive(api_key: str) -> str:
+    # Cached so only a key's first request pays. Revoking still works at once:
+    # the hash is looked up in the database every time.
+    return pbkdf2_hmac(
+        "sha256", api_key.encode("utf-8"), KEY_HASH_SALT, KEY_HASH_ITERATIONS
+    ).hex()
+
+
+def hash_presented_key(presented_key: Optional[str]) -> str:
+    """Hash the key from a request, refusing one that cannot be valid."""
+    if not presented_key or not presented_key.strip():
+        raise UnauthorizedError(message="An API key is required")
+    if len(presented_key.strip()) < MIN_API_KEY_LENGTH:
+        raise UnauthorizedError(message="Unknown API key")
+    return hash_api_key(presented_key)
 
 
 @dataclass(frozen=True)
@@ -52,22 +82,19 @@ class AuthenticatedPrincipal:
 
 
 def authenticate(
-    presented_key: Optional[str],
+    key_hash: str,
     *,
     api_key_repository,
     tenant_repository,
 ) -> AuthenticatedPrincipal:
-    """Resolve a presented key to a principal, or refuse."""
-    if not presented_key or not presented_key.strip():
-        raise UnauthorizedError(message="An API key is required")
-
-    stored_key = api_key_repository.get_by_hash(hash_api_key(presented_key))
+    """Resolve the hash of a presented key to a principal, or refuse."""
+    stored_key = api_key_repository.get_by_hash(key_hash)
     if stored_key is None:
         raise UnauthorizedError(message="Unknown API key")
 
     # The lookup already matched on the hash; this guards against a repository
     # that returns a near-miss row.
-    if not compare_digest(stored_key.key_hash, hash_api_key(presented_key)):
+    if not compare_digest(stored_key.key_hash, key_hash):
         raise UnauthorizedError(message="Unknown API key")
 
     if stored_key.tenant_id is not None:

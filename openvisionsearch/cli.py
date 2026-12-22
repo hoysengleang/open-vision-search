@@ -2,7 +2,7 @@
 
     openvisionsearch demo                 # try it: example catalogue, opens /demo
     openvisionsearch serve                # run the API with your own settings
-    openvisionsearch create-tenant NAME   # make a tenant and print its key once
+    openvisionsearch create-tenant NAME   # make a tenant with a key you supply
 
 Every option can also be set the usual way, through environment variables or
 a ``.env`` file (see docs/configuration.md). Options given here win. Settings
@@ -13,6 +13,7 @@ first and imports the app afterwards.
 from __future__ import annotations
 
 import argparse
+import getpass
 import os
 import sys
 import threading
@@ -61,7 +62,10 @@ def main(argv: Optional[list[str]] = None) -> int:
 
     tenant = commands.add_parser(
         "create-tenant",
-        help="create a tenant in the local database and print its API key",
+        help="create a tenant in the local database, with an API key you supply",
+        description="Create a tenant in the local database. Its API key comes from "
+        "the TENANT_API_KEY environment variable, or a hidden prompt. The key is "
+        "never printed, so it can't end up in logs or terminal history.",
     )
     tenant.add_argument("name", help='the shop\'s name, e.g. "My Shop"')
     tenant.add_argument("--data-dir", type=Path, help="APP_DATA_DIR of the server")
@@ -130,12 +134,26 @@ def _create_tenant(arguments: argparse.Namespace) -> int:
     if arguments.data_dir is not None:
         os.environ["APP_DATA_DIR"] = str(arguments.data_dir)
 
+    supplied = os.environ.get("TENANT_API_KEY")
+    if not supplied:
+        if not sys.stdin.isatty():
+            print("Set TENANT_API_KEY to the tenant's API key.", file=sys.stderr)
+            return 2
+        supplied = getpass.getpass("API key for this tenant (hidden): ")
+
+    from openvisionsearch.core.errors import OpenVisionSearchError
     from openvisionsearch.dependencies import get_catalogue_service, get_database
 
-    tenant, api_key = get_catalogue_service().create_tenant(name=arguments.name)
-    get_database().close()
-    print(f"Created tenant {tenant.id} ({tenant.name}).")
-    print(f"API key (shown once, store it now): {api_key}")
+    try:
+        tenant, _ = get_catalogue_service().create_tenant(
+            name=arguments.name, api_key=supplied
+        )
+    except OpenVisionSearchError as exc:
+        print(exc.message, file=sys.stderr)
+        return 1
+    finally:
+        get_database().close()
+    print(f"Created tenant {tenant.id} ({tenant.name}). Use the API key you supplied.")
     return 0
 
 

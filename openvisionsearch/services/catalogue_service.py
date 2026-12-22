@@ -15,7 +15,12 @@ from PIL import Image
 
 from openvisionsearch.auth import generate_api_key, hash_api_key
 from openvisionsearch.connectors import ConnectorFactory
-from openvisionsearch.core.errors import ConflictError, ResourceNotFoundError
+from openvisionsearch.core.config import MIN_API_KEY_LENGTH
+from openvisionsearch.core.errors import (
+    BadRequestError,
+    ConflictError,
+    ResourceNotFoundError,
+)
 from openvisionsearch.db.database import Database
 from openvisionsearch.db.repositories import (
     ApiKeyRepository,
@@ -69,18 +74,35 @@ class CatalogueService:
 
     # Tenants -----------------------------------------------------------------
 
-    def create_tenant(self, *, name: str) -> tuple[Tenant, str]:
-        """Create a tenant and its first key. The plaintext is returned once."""
+    def create_tenant(
+        self, *, name: str, api_key: Optional[str] = None
+    ) -> tuple[Tenant, str]:
+        """Create a tenant and its first key, generated unless one is given.
+
+        The plaintext is returned once and never stored.
+        """
         tenant = Tenant(id=random_id("ten"), name=name)
-        plaintext = generate_api_key()
+        plaintext = generate_api_key() if api_key is None else api_key.strip()
+        if len(plaintext) < MIN_API_KEY_LENGTH:
+            raise BadRequestError(
+                message=f"An API key needs at least {MIN_API_KEY_LENGTH} characters",
+                code="API_KEY_TOO_SHORT",
+            )
+        key_hash = hash_api_key(plaintext)
         with self.database.write() as connection:
+            keys = ApiKeyRepository(connection)
+            if keys.get_by_hash(key_hash) is not None:
+                raise ConflictError(
+                    message="This API key is already in use; choose another",
+                    code="API_KEY_TAKEN",
+                )
             TenantRepository(connection).create(tenant)
-            ApiKeyRepository(connection).create(
+            keys.create(
                 ApiKey(
                     id=random_id("key"),
                     tenant_id=tenant.id,
                     name="default",
-                    key_hash=hash_api_key(plaintext),
+                    key_hash=key_hash,
                 )
             )
         return tenant, plaintext

@@ -11,7 +11,11 @@ from typing import Optional
 from fastapi import Depends, Security
 from fastapi.security import APIKeyHeader
 
-from openvisionsearch.auth import AuthenticatedPrincipal, authenticate
+from openvisionsearch.auth import (
+    AuthenticatedPrincipal,
+    authenticate,
+    hash_presented_key,
+)
 from openvisionsearch.core.errors import ForbiddenError
 from openvisionsearch.db.database import Database
 from openvisionsearch.db.repositories import ApiKeyRepository, TenantRepository
@@ -29,9 +33,11 @@ def get_principal(
     presented_key: Optional[str] = Security(tenant_api_key_header),
     database: Database = Depends(get_database),
 ) -> AuthenticatedPrincipal:
+    # Slow for a key's first request, so it stays outside the database lock.
+    key_hash = hash_presented_key(presented_key)
     with database.write() as connection:
         return authenticate(
-            presented_key,
+            key_hash,
             api_key_repository=ApiKeyRepository(connection),
             tenant_repository=TenantRepository(connection),
         )

@@ -18,7 +18,7 @@ DEMO_ROOT = Path(__file__).resolve().parent.parent / "demo"
 #: Engines that can serve the /v1 API. "qdrant" is accepted so existing
 #: deployments keep booting, but its /v1 adapter is not built yet.
 SUPPORTED_SEARCH_ENGINES = frozenset({"native", "qdrant"})
-MIN_BOOTSTRAP_KEY_LENGTH = 16
+MIN_API_KEY_LENGTH = 16
 
 
 class Settings(BaseSettings):
@@ -265,10 +265,10 @@ class Settings(BaseSettings):
     @field_validator("admin_api_key", "demo_api_key")
     @classmethod
     def validate_bootstrap_key_length(cls, value: Optional[str]) -> Optional[str]:
-        if value is not None and len(value.strip()) < MIN_BOOTSTRAP_KEY_LENGTH:
+        if value is not None and len(value.strip()) < MIN_API_KEY_LENGTH:
             raise ValueError(
                 f"API keys set in the environment need at least "
-                f"{MIN_BOOTSTRAP_KEY_LENGTH} characters"
+                f"{MIN_API_KEY_LENGTH} characters"
             )
         return value.strip() if value is not None else None
 

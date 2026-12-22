@@ -99,8 +99,9 @@ start the server pointing at it:
 ```bash
 openvisionsearch serve --source-root ./catalogues --data-dir ./ovs-data
 
-# In another terminal: create a tenant. Its API key is printed once.
-openvisionsearch create-tenant "My Shop" --data-dir ./ovs-data
+# In another terminal: make an API key, save it somewhere safe, and create a tenant.
+export SHOP_KEY=$(openssl rand -hex 32)
+TENANT_API_KEY=$SHOP_KEY openvisionsearch create-tenant "My Shop" --data-dir ./ovs-data
 ```
 
 With Docker, mount the folder instead (`- ./my-shop:/sources/my-shop:ro` under

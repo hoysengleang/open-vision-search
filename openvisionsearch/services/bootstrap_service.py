@@ -109,12 +109,13 @@ class BootstrapService:
         return failed
 
     def register_admin_key(self, plaintext: str) -> None:
+        key_hash = hash_api_key(plaintext)
         with self.database.write() as connection:
             ApiKeyRepository(connection).replace_named(
                 ApiKey(
                     id=stable_id("key", ADMIN_KEY_NAME),
                     name=ADMIN_KEY_NAME,
-                    key_hash=hash_api_key(plaintext),
+                    key_hash=key_hash,
                     is_admin=True,
                 )
             )
@@ -125,6 +126,7 @@ class BootstrapService:
         Returns the queued job id, or None when the demo was already synced.
         """
         source_id = stable_id("src", DEMO_TENANT_ID, DEMO_SOURCE_NAME)
+        key_hash = hash_api_key(plaintext)
         with self.database.write() as connection:
             tenants = TenantRepository(connection)
             if tenants.get(DEMO_TENANT_ID) is None:
@@ -134,7 +136,7 @@ class BootstrapService:
                     id=stable_id("key", DEMO_KEY_NAME),
                     tenant_id=DEMO_TENANT_ID,
                     name=DEMO_KEY_NAME,
-                    key_hash=hash_api_key(plaintext),
+                    key_hash=key_hash,
                 )
             )
             source = SourceRepository(connection, tenant_id=DEMO_TENANT_ID).get(source_id)

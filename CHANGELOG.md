@@ -24,6 +24,9 @@ Notable changes, newest first. Versions follow [Semantic Versioning](https://sem
   indexed automatically on first start with `DEMO_API_KEY`.
 - A demo page at `/demo`.
 - `ADMIN_API_KEY` for creating tenants.
+- API keys are stored with a slow password hash (PBKDF2), and `create-tenant`
+  takes the key from you instead of printing one. See
+  [ADR 0012](docs/adr/0012-slow-hash-for-api-keys.md).
 - A title bonus on `/v1` (`TEXT_MATCH_WEIGHT`, default 0.5): CLIP's match
   between the photo and "a photo of <title>" reorders the visual shortlist.
   Results now carry `visual_score` next to `score`.

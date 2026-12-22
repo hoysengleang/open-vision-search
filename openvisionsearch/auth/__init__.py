@@ -6,6 +6,7 @@ from openvisionsearch.auth.api_keys import (
     authenticate,
     generate_api_key,
     hash_api_key,
+    hash_presented_key,
 )
 
 __all__ = [
@@ -14,4 +15,5 @@ __all__ = [
     "authenticate",
     "generate_api_key",
     "hash_api_key",
+    "hash_presented_key",
 ]

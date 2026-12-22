@@ -14,7 +14,8 @@ working directory, exactly like the container (see
 behind a reverse proxy that terminates TLS. One process per data directory
 ([ADR 0008](adr/0008-shared-connection-and-in-process-jobs.md)). Create tenants
 on the same machine with `openvisionsearch create-tenant "Shop name" --data-dir
-/var/lib/openvisionsearch`.
+/var/lib/openvisionsearch`. It asks for the tenant's API key, or reads it from
+`TENANT_API_KEY`; make one with `openssl rand -hex 32`.
 
 On Linux servers without an NVIDIA GPU, install the CPU build of PyTorch first
 (`pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu`).

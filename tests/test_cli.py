@@ -18,6 +18,7 @@ def run_cli(*arguments, env=None):
         capture_output=True,
         text=True,
         timeout=120,
+        stdin=subprocess.DEVNULL,
         env={**os.environ, "LOG_JSON": "false", **(env or {})},
     )
 
@@ -29,18 +30,43 @@ def test_version() -> None:
     assert result.stdout.strip() == __version__
 
 
-def test_create_tenant_prints_a_working_key_once(tmp_path) -> None:
-    result = run_cli("create-tenant", "Corner Shop", "--data-dir", str(tmp_path))
+def test_create_tenant_stores_the_supplied_key_and_never_prints_it(tmp_path) -> None:
+    key = "a-private-key-for-corner-shop"
+    arguments = ("create-tenant", "Corner Shop", "--data-dir", str(tmp_path))
+
+    result = run_cli(*arguments, env={"TENANT_API_KEY": key})
+    again = run_cli(*arguments, env={"TENANT_API_KEY": key})
 
     assert result.returncode == 0, result.stderr
-    key = result.stdout.split("store it now): ")[1].strip()
-    assert key.startswith("ovs_")
+    assert "Corner Shop" in result.stdout
+    assert again.returncode == 1
+    assert "already in use" in again.stderr
+    for output in (result.stdout, result.stderr, again.stdout, again.stderr):
+        assert key not in output
     with sqlite3.connect(tmp_path / "app.db") as connection:
         stored = connection.execute(
             "SELECT k.key_hash, t.name FROM api_keys k JOIN tenants t ON t.id = k.tenant_id"
         ).fetchall()
     assert stored == [(hash_api_key(key), "Corner Shop")]
     assert key not in (tmp_path / "app.db").read_bytes().decode("latin-1")
+
+
+@pytest.mark.parametrize(
+    ("key", "code", "message"),
+    [("", 2, "TENANT_API_KEY"), ("too-short", 1, "at least 16 characters")],
+)
+def test_create_tenant_needs_a_usable_key(tmp_path, key, code, message) -> None:
+    result = run_cli(
+        "create-tenant",
+        "Corner Shop",
+        "--data-dir",
+        str(tmp_path),
+        env={"TENANT_API_KEY": key},
+    )
+
+    assert result.returncode == code
+    assert message in result.stderr
+    assert "Traceback" not in result.stderr
 
 
 @pytest.mark.parametrize("own_key", [None, "a-private-key-of-mine"])

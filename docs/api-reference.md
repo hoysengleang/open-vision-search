@@ -434,6 +434,8 @@ Only 503 is worth retrying automatically.
 | `TENANT_KEY_REQUIRED` | 401 | The administrative key was used to read or search a catalogue; use a tenant key |
 | `TENANT_SUSPENDED` | 401 | The tenant this key belongs to is suspended |
 | `ADMIN_KEY_REQUIRED` | 403 | Only `ADMIN_API_KEY` can create tenants |
+| `API_KEY_TOO_SHORT` | 400 | `create-tenant` only: the key you supplied has fewer than 16 characters |
+| `API_KEY_TAKEN` | 409 | `create-tenant` only: the key you supplied is already in use |
 
 ### Collections and records
 
