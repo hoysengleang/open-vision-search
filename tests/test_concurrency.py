@@ -2,6 +2,7 @@
 
 from concurrent.futures import ThreadPoolExecutor
 from io import BytesIO
+from threading import Lock
 
 import pytest
 from fastapi.testclient import TestClient
@@ -44,6 +45,28 @@ class ColorProvider(EmbeddingProvider):
         return unit([sum(p[c] for p in pixels) / len(pixels) for c in range(3)])
 
 
+class LockedQdrantClient:
+    """Run one client call at a time, as if a Qdrant server handled them.
+
+    The in-memory client is not thread-safe: a search during an upsert can read
+    half-updated arrays. The app only ever talks to a server, so without this
+    the tests fail at random on a bug the app cannot hit.
+    """
+
+    def __init__(self, client: QdrantClient) -> None:
+        self._client = client
+        self._lock = Lock()
+
+    def __getattr__(self, name: str):
+        method = getattr(self._client, name)
+
+        def call(*args, **kwargs):
+            with self._lock:
+                return method(*args, **kwargs)
+
+        return call
+
+
 @pytest.fixture
 def api(tmp_path):
     image_root = tmp_path / "images"
@@ -63,7 +86,7 @@ def api(tmp_path):
     registry = EmbeddingProviderRegistry()
     registry.register(ColorProvider)
     manager = EmbeddingManager(settings=settings, registry=registry)
-    qdrant_client = QdrantClient(location=":memory:")
+    qdrant_client = LockedQdrantClient(QdrantClient(location=":memory:"))
     metadata_service = CollectionMetadataService(tmp_path / "collections.json")
     vector_service = VectorService(qdrant_client=qdrant_client)
     services = {
