@@ -2,6 +2,14 @@
 
 Notable changes, newest first. Versions follow [Semantic Versioning](https://semver.org).
 
+## 0.2.1
+
+### Fixed
+
+- The Docker image starts with a plain `docker run`. It used to stop with
+  `Permission denied: 'data'` unless `APP_DATA_DIR` was set, as Compose does.
+  CI now starts the image to catch this.
+
 ## 0.2.0
 
 ### Added
@@ -37,7 +45,7 @@ Notable changes, newest first. Versions follow [Semantic Versioning](https://sem
   startup.
 
 - SQLite storage with tenant-scoped repositories.
-- Native exact vector search engine (not yet wired to the API).
+- Native exact vector search engine, which serves `/v1`.
 - Query-side region search: send a crop, or let the server detect objects. Off
   by default. See [ADR 0007](docs/adr/0007-query-side-region-search.md).
 - ONNX Runtime embedding provider, so the server can run without PyTorch.

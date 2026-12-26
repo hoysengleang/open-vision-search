@@ -3,6 +3,9 @@ FROM python:3.12-slim
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PIP_DISABLE_PIP_VERSION_CHECK=1 \
+    # The defaults are relative to /app, which the runtime user cannot write.
+    APP_DATA_DIR=/data/state \
+    COLLECTION_METADATA_PATH=/data/state/collections.json \
     # Model weights land on a named volume instead of the image layer.
     HF_HOME=/opt/model-cache \
     TORCH_HOME=/opt/model-cache/torch \
