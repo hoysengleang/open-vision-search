@@ -6,4 +6,4 @@ pytest>=8.0.0,<9.0.0
 ruff>=0.17.8,<1.0.0
 # Release checks: build the wheel and validate its metadata.
 build>=1.2.0,<2.0.0
-twine>=5.0.0,<7.0.0
+twine>=7.0.0,<8.0.0
