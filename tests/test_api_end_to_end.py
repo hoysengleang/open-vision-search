@@ -6,6 +6,7 @@ middleware. The stub encoder is deterministic so results are assertable, but
 it goes through exactly the same code path OpenCLIP does.
 """
 
+from functools import partial
 from io import BytesIO
 
 import pytest
@@ -18,7 +19,7 @@ from openvisionsearch.dependencies import (
     get_collection_service,
     get_embedding_manager,
     get_indexing_service,
-    get_qdrant_client,
+    get_qdrant_probe,
     get_search_service,
     get_vector_service,
 )
@@ -26,6 +27,7 @@ from openvisionsearch.embedding.base import EmbeddingProvider
 from openvisionsearch.embedding.manager import EmbeddingManager
 from openvisionsearch.embedding.registry import EmbeddingProviderRegistry
 from openvisionsearch.main import create_app
+from openvisionsearch.providers.qdrant_provider import check_qdrant_connection
 from openvisionsearch.services.collection_metadata_service import (
     CollectionMetadataService,
 )
@@ -112,7 +114,9 @@ def api(tmp_path):
     }
 
     app = create_app(settings)
-    app.dependency_overrides[get_qdrant_client] = lambda: qdrant_client
+    app.dependency_overrides[get_qdrant_probe] = lambda: partial(
+        check_qdrant_connection, client=qdrant_client
+    )
     app.dependency_overrides[get_embedding_manager] = lambda: manager
     app.dependency_overrides[get_vector_service] = lambda: vector_service
     app.dependency_overrides[get_collection_service] = lambda: CollectionService(

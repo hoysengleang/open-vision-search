@@ -14,7 +14,6 @@ from openvisionsearch.dependencies import (
     get_collection_service,
     get_embedding_manager,
     get_indexing_service,
-    get_qdrant_client,
     get_search_service,
     get_vector_service,
 )
@@ -98,7 +97,6 @@ def api(tmp_path):
     }
 
     app = create_app(settings)
-    app.dependency_overrides[get_qdrant_client] = lambda: qdrant_client
     app.dependency_overrides[get_embedding_manager] = lambda: manager
     app.dependency_overrides[get_vector_service] = lambda: vector_service
     app.dependency_overrides[get_collection_service] = lambda: CollectionService(

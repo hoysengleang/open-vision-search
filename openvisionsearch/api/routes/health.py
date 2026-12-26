@@ -1,6 +1,6 @@
 """Liveness and readiness endpoints, plus an opt-in Qdrant connectivity probe."""
 
-from typing import Any
+from collections.abc import Callable
 
 from fastapi import APIRouter, Depends, Query
 
@@ -9,10 +9,10 @@ from openvisionsearch.core.errors import ServiceUnavailableError
 from openvisionsearch.db.database import Database
 from openvisionsearch.dependencies import (
     get_database,
-    get_qdrant_client,
+    get_qdrant_probe,
     get_search_engine,
 )
-from openvisionsearch.providers.qdrant_provider import check_qdrant_connection
+from openvisionsearch.providers.qdrant_provider import QdrantConnectionStatus
 from openvisionsearch.schemas.system import HealthResponse
 from openvisionsearch.schemas.v1 import ReadinessResponse
 from openvisionsearch.search_engines import SearchEngine
@@ -32,14 +32,11 @@ def health_check(
         description="Also report whether Qdrant is reachable.",
     ),
     settings: Settings = Depends(get_settings),
-    qdrant_client: Any = Depends(get_qdrant_client),
+    probe_qdrant: Callable[..., QdrantConnectionStatus] = Depends(get_qdrant_probe),
 ) -> HealthResponse:
     qdrant_status = None
     if include_qdrant:
-        qdrant_status = check_qdrant_connection(
-            client=qdrant_client,
-            settings=settings,
-        ).to_dict()
+        qdrant_status = probe_qdrant(settings=settings).to_dict()
 
     return HealthResponse(
         app_name=settings.app_name,

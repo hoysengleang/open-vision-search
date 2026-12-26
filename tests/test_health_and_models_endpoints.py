@@ -1,8 +1,12 @@
+from functools import partial
+
+import pytest
 from fastapi.testclient import TestClient
 
-from openvisionsearch.dependencies import get_embedding_manager, get_qdrant_client
+from openvisionsearch.dependencies import get_embedding_manager, get_qdrant_probe
 from openvisionsearch.embedding.base import EmbeddingModelMetadata
 from openvisionsearch.main import app
+from openvisionsearch.providers import qdrant_provider
 
 
 class FakeQdrantInfo:
@@ -32,8 +36,28 @@ class FakeEmbeddingManager:
         return [self.get_default_model_metadata()]
 
 
-def test_health_does_not_touch_qdrant_by_default() -> None:
-    app.dependency_overrides[get_qdrant_client] = lambda: FakeQdrantClient(fails=True)
+def use_qdrant(client: FakeQdrantClient) -> None:
+    app.dependency_overrides[get_qdrant_probe] = lambda: partial(
+        qdrant_provider.check_qdrant_connection, client=client
+    )
+
+
+@pytest.fixture
+def created_clients(monkeypatch):
+    """Records each Qdrant client the app creates, starting with none cached."""
+    created = []
+
+    def create():
+        created.append(FakeQdrantClient())
+        return created[-1]
+
+    monkeypatch.setattr(qdrant_provider, "create_qdrant_client", create)
+    qdrant_provider.get_qdrant_client.cache_clear()
+    yield created
+    qdrant_provider.get_qdrant_client.cache_clear()
+
+
+def test_health_does_not_touch_qdrant_by_default(created_clients) -> None:
     client = TestClient(app)
 
     response = client.get("/health")
@@ -43,10 +67,20 @@ def test_health_does_not_touch_qdrant_by_default() -> None:
     assert body["status"] == "ok"
     assert body["search_engine"] == "native"
     assert "qdrant" not in body, "the probe must be opt-in"
+    assert created_clients == [], "creating a client already contacts Qdrant"
+
+
+def test_health_creates_a_qdrant_client_when_requested(created_clients) -> None:
+    client = TestClient(app)
+
+    body = client.get("/health", params={"include_qdrant": "true"}).json()
+
+    assert body["qdrant"]["status"] == "ok"
+    assert len(created_clients) == 1
 
 
 def test_health_reports_qdrant_when_requested() -> None:
-    app.dependency_overrides[get_qdrant_client] = lambda: FakeQdrantClient()
+    use_qdrant(FakeQdrantClient())
     client = TestClient(app)
 
     body = client.get("/health", params={"include_qdrant": "true"}).json()
@@ -57,7 +91,7 @@ def test_health_reports_qdrant_when_requested() -> None:
 
 
 def test_health_reports_unavailable_qdrant_without_failing() -> None:
-    app.dependency_overrides[get_qdrant_client] = lambda: FakeQdrantClient(fails=True)
+    use_qdrant(FakeQdrantClient(fails=True))
     client = TestClient(app)
 
     response = client.get("/health", params={"include_qdrant": "true"})
