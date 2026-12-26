@@ -2,6 +2,14 @@
 
 Notable changes, newest first. Versions follow [Semantic Versioning](https://semver.org).
 
+## Unreleased
+
+### Fixed
+
+- `GET /health` no longer creates a Qdrant client unless `?include_qdrant=true`
+  asks for the check. It used to log a Qdrant version warning on installs that
+  do not run Qdrant.
+
 ## 0.2.1
 
 ### Fixed

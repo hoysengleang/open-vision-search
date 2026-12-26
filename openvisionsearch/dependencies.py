@@ -7,6 +7,7 @@ tests have one place to override.
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from functools import lru_cache
 from typing import Optional
 
@@ -18,7 +19,11 @@ from openvisionsearch.detection.base import DetectorProvider
 from openvisionsearch.detection.registry import get_detector_registry
 from openvisionsearch.embedding.manager import EmbeddingManager
 from openvisionsearch.embedding.registry import get_embedding_registry
-from openvisionsearch.providers.qdrant_provider import get_qdrant_client
+from openvisionsearch.providers.qdrant_provider import (
+    QdrantConnectionStatus,
+    check_qdrant_connection,
+    get_qdrant_client,
+)
 from openvisionsearch.search_engines import NativeSearchEngine, SearchEngine
 from openvisionsearch.services.bootstrap_service import BootstrapService
 from openvisionsearch.services.catalogue_service import CatalogueService
@@ -48,6 +53,7 @@ __all__ = [
     "get_job_runner",
     "get_product_search_service",
     "get_qdrant_client",
+    "get_qdrant_probe",
     "get_search_engine",
     "get_search_service",
     "get_sync_service",
@@ -91,6 +97,15 @@ def get_collection_metadata_service() -> CollectionMetadataService:
 @lru_cache
 def get_image_loader() -> ImageLoader:
     return ImageLoader(settings=get_settings())
+
+
+def get_qdrant_probe() -> Callable[..., QdrantConnectionStatus]:
+    """The Qdrant check itself, not a client.
+
+    Creating a client contacts Qdrant and warns when it is missing, so only a
+    caller that runs the check may cause one to be created.
+    """
+    return check_qdrant_connection
 
 
 @lru_cache
