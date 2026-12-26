@@ -1,7 +1,7 @@
 import pytest
 
-from app.db import connect, migrate
-from app.main import app
+from openvisionsearch.db import connect, migrate
+from openvisionsearch.main import app
 
 
 @pytest.fixture(autouse=True)
@@ -49,3 +49,13 @@ def clip_tokenizer_file(tmp_path_factory):
     path = tmp_path_factory.mktemp("tokenizer") / "tokenizer.json"
     tokenizer.save(str(path))
     return path
+
+
+@pytest.fixture
+def v1(tmp_path):
+    """Real /v1 storage, engine, and services around a fake colour model."""
+    from tests.v1_helpers import V1Harness
+
+    harness = V1Harness(tmp_path)
+    yield harness
+    harness.close()

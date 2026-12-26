@@ -12,8 +12,8 @@ while iterating with:  python -m pytest -m "not slow"
 import pytest
 from PIL import Image
 
-from app.core.errors import ServiceUnavailableError
-from app.embedding.providers.openclip_provider import OpenCLIPProvider
+from openvisionsearch.core.errors import ServiceUnavailableError
+from openvisionsearch.embedding.providers.openclip_provider import OpenCLIPProvider
 
 pytest.importorskip("torch")
 pytest.importorskip("open_clip")

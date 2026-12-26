@@ -4,8 +4,8 @@ from datetime import datetime, timezone
 
 import pytest
 
-from app.db import transaction
-from app.db.repositories import (
+from openvisionsearch.db import transaction
+from openvisionsearch.db.repositories import (
     ApiKeyRepository,
     ProductImageRepository,
     ProductRepository,
@@ -13,8 +13,8 @@ from app.db.repositories import (
     TenantRepository,
     VectorRepository,
 )
-from app.db.repositories.vectors import pack_vector, unpack_vector
-from app.models import (
+from openvisionsearch.db.repositories.vectors import pack_vector, unpack_vector
+from openvisionsearch.models import (
     ApiKey,
     EmbeddingStatus,
     Product,

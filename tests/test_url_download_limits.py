@@ -5,9 +5,9 @@ import httpx
 import pytest
 from PIL import Image
 
-from app.core.config import Settings
-from app.core.errors import ImageTooLargeError, UnsupportedImageTypeError
-from app.services.image_loader import ImageLoader
+from openvisionsearch.core.config import Settings
+from openvisionsearch.core.errors import ImageTooLargeError, UnsupportedImageTypeError
+from openvisionsearch.services.image_loader import ImageLoader
 
 
 # Fake DNS so the tests never touch the network.

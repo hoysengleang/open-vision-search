@@ -15,11 +15,11 @@ The tests use fakes, so Qdrant is not needed.
 
 | If you want to... | Start at |
 | --- | --- |
-| Follow one request end to end | `app/api/routes/search.py` → `app/services/search_service.py` |
-| See how services are built | `app/dependencies.py`, where all wiring lives |
-| Understand image safety | `app/utils/image_utils.py` and `app/services/image_loader.py` |
-| Swap in another model | `app/embedding/base.py`, then `providers/openclip_provider.py` |
-| Understand tenant isolation | `app/db/repositories/_scoped.py` and [ADR 0003](docs/adr/0003-tenant-scope-in-repository-construction.md) |
+| Follow one request end to end | `openvisionsearch/api/routes/search.py` → `openvisionsearch/services/search_service.py` |
+| See how services are built | `openvisionsearch/dependencies.py`, where all wiring lives |
+| Understand image safety | `openvisionsearch/utils/image_utils.py` and `openvisionsearch/services/image_loader.py` |
+| Swap in another model | `openvisionsearch/embedding/base.py`, then `providers/openclip_provider.py` |
+| Understand tenant isolation | `openvisionsearch/db/repositories/_scoped.py` and [ADR 0003](docs/adr/0003-tenant-scope-in-repository-construction.md) |
 | Know why something was done a certain way | `docs/adr/` |
 
 `docs/architecture.md` maps the layers. The fastest way to see the whole API is
@@ -28,28 +28,28 @@ every endpoint in the order you would use them.
 
 ## Conventions
 
-- **Routes stay thin.** No business logic in `app/api/routes/`. Handlers validate input, call a service, and return its result.
-- **Services take their dependencies explicitly.** No service constructs its own collaborators. Wiring belongs in `app/dependencies.py`.
+- **Routes stay thin.** No business logic in `openvisionsearch/api/routes/`. Handlers validate input, call a service, and return its result.
+- **Services take their dependencies explicitly.** No service constructs its own collaborators. Wiring belongs in `openvisionsearch/dependencies.py`.
 - **Never mix models in a collection.** Everything about the embedding model is read from the collection registry.
 - **Do not store original images.** Vectors and metadata only.
 - **Validate every image source.** New sources go through `ImageLoader` so they inherit the size, format, path, and URL checks.
-- **One error shape.** Raise the typed errors in `app/core/errors.py`; do not return bare `HTTPException`s with ad-hoc bodies.
+- **One error shape.** Raise the typed errors in `openvisionsearch/core/errors.py`; do not return bare `HTTPException`s with ad-hoc bodies.
 - Type hints everywhere, keyword-only service arguments, and comments that explain *why* rather than restating the code.
 - **Documentation is tested.** `tests/test_documentation_drift.py` asserts that every setting is in `docs/configuration.md` and actually read, every endpoint appears in the README and the API reference, and every error code a caller can receive is listed. Adding a setting or an error code without documenting it fails the build.
 
 ## Adding an endpoint
 
-1. Add the request/response models to `app/schemas/`.
-2. Add the logic to the relevant service in `app/services/`.
-3. Add a thin handler to the matching module in `app/api/routes/`.
+1. Add the request/response models to `openvisionsearch/schemas/`.
+2. Add the logic to the relevant service in `openvisionsearch/services/`.
+3. Add a thin handler to the matching module in `openvisionsearch/api/routes/`.
 4. Cover the service logic and the route in `tests/`.
 5. Update `docs/api-reference.md` and the endpoint table in the README.
 
 ## Adding an embedding provider
 
-1. Implement `EmbeddingProvider` in `app/embedding/providers/`.
+1. Implement `EmbeddingProvider` in `openvisionsearch/embedding/providers/`.
 2. Override `embed_images` with a real batched implementation.
-3. Register it in `app/embedding/registry.py`.
+3. Register it in `openvisionsearch/embedding/registry.py`.
 4. Add tests that do not download weights.
 
 ## Pull requests
@@ -58,8 +58,8 @@ Keep them focused and explain what breaks if the change is wrong. Before opening
 a pull request, run:
 
 ```bash
-ruff check app tests examples benchmarks
-ruff format --check app tests examples benchmarks
+ruff check openvisionsearch tests examples benchmarks
+ruff format --check openvisionsearch tests examples benchmarks
 python -m pytest
 ```
 

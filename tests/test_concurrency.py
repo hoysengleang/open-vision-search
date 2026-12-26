@@ -2,14 +2,15 @@
 
 from concurrent.futures import ThreadPoolExecutor
 from io import BytesIO
+from threading import Lock
 
 import pytest
 from fastapi.testclient import TestClient
 from PIL import Image
 from qdrant_client import QdrantClient
 
-from app.core.config import Settings
-from app.dependencies import (
+from openvisionsearch.core.config import Settings
+from openvisionsearch.dependencies import (
     get_collection_service,
     get_embedding_manager,
     get_indexing_service,
@@ -17,16 +18,18 @@ from app.dependencies import (
     get_search_service,
     get_vector_service,
 )
-from app.embedding.base import EmbeddingProvider
-from app.embedding.manager import EmbeddingManager
-from app.embedding.registry import EmbeddingProviderRegistry
-from app.main import create_app
-from app.services.collection_metadata_service import CollectionMetadataService
-from app.services.collection_service import CollectionService
-from app.services.image_loader import ImageLoader
-from app.services.indexing_service import IndexingService
-from app.services.search_service import SearchService
-from app.services.vector_service import VectorService
+from openvisionsearch.embedding.base import EmbeddingProvider
+from openvisionsearch.embedding.manager import EmbeddingManager
+from openvisionsearch.embedding.registry import EmbeddingProviderRegistry
+from openvisionsearch.main import create_app
+from openvisionsearch.services.collection_metadata_service import (
+    CollectionMetadataService,
+)
+from openvisionsearch.services.collection_service import CollectionService
+from openvisionsearch.services.image_loader import ImageLoader
+from openvisionsearch.services.indexing_service import IndexingService
+from openvisionsearch.services.search_service import SearchService
+from openvisionsearch.services.vector_service import VectorService
 
 
 def unit(channels) -> list:
@@ -40,6 +43,28 @@ class ColorProvider(EmbeddingProvider):
     def embed_image(self, image) -> list:
         pixels = list(image.convert("RGB").getdata())
         return unit([sum(p[c] for p in pixels) / len(pixels) for c in range(3)])
+
+
+class LockedQdrantClient:
+    """Run one client call at a time, as if a Qdrant server handled them.
+
+    The in-memory client is not thread-safe: a search during an upsert can read
+    half-updated arrays. The app only ever talks to a server, so without this
+    the tests fail at random on a bug the app cannot hit.
+    """
+
+    def __init__(self, client: QdrantClient) -> None:
+        self._client = client
+        self._lock = Lock()
+
+    def __getattr__(self, name: str):
+        method = getattr(self._client, name)
+
+        def call(*args, **kwargs):
+            with self._lock:
+                return method(*args, **kwargs)
+
+        return call
 
 
 @pytest.fixture
@@ -61,7 +86,7 @@ def api(tmp_path):
     registry = EmbeddingProviderRegistry()
     registry.register(ColorProvider)
     manager = EmbeddingManager(settings=settings, registry=registry)
-    qdrant_client = QdrantClient(location=":memory:")
+    qdrant_client = LockedQdrantClient(QdrantClient(location=":memory:"))
     metadata_service = CollectionMetadataService(tmp_path / "collections.json")
     vector_service = VectorService(qdrant_client=qdrant_client)
     services = {

@@ -2,12 +2,21 @@ from pathlib import Path
 
 import pytest
 
-from app.core.config import Settings
-from app.core.errors import ConflictError, ResourceNotFoundError, ServiceUnavailableError
-from app.embedding.base import EmbeddingModelMetadata
-from app.schemas.collection import CollectionCreateRequest, CollectionModelConfig
-from app.services.collection_metadata_service import CollectionMetadataService
-from app.services.collection_service import CollectionService
+from openvisionsearch.core.config import Settings
+from openvisionsearch.core.errors import (
+    ConflictError,
+    ResourceNotFoundError,
+    ServiceUnavailableError,
+)
+from openvisionsearch.embedding.base import EmbeddingModelMetadata
+from openvisionsearch.schemas.collection import (
+    CollectionCreateRequest,
+    CollectionModelConfig,
+)
+from openvisionsearch.services.collection_metadata_service import (
+    CollectionMetadataService,
+)
+from openvisionsearch.services.collection_service import CollectionService
 
 
 class FakeCollectionInfo:

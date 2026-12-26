@@ -3,12 +3,12 @@ from io import BytesIO
 import pytest
 from PIL import Image
 
-from app.core.errors import (
+from openvisionsearch.core.errors import (
     ImageTooLargeError,
     InvalidImageError,
     UnsupportedImageTypeError,
 )
-from app.utils.image_utils import (
+from openvisionsearch.utils.image_utils import (
     image_to_rgb,
     normalize_image_extension,
     validate_and_load_image,

@@ -3,7 +3,7 @@
 import json
 import logging
 
-from app.core.logging import JsonFormatter, redact
+from openvisionsearch.core.logging import JsonFormatter, redact
 
 
 def format_record(**fields) -> dict:

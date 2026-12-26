@@ -23,8 +23,11 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-from app.embedding.providers.onnx_provider import CONTEXT_LENGTH, ONNXProvider
-from app.embedding.providers.openclip_provider import OpenCLIPProvider
+from openvisionsearch.embedding.providers.onnx_provider import (
+    CONTEXT_LENGTH,
+    ONNXProvider,
+)
+from openvisionsearch.embedding.providers.openclip_provider import OpenCLIPProvider
 
 #: All standard CLIP checkpoints share this vocabulary, so one file serves them all.
 TOKENIZER_REPO = "openai/clip-vit-base-patch32"

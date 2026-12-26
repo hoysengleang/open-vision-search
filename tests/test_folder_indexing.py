@@ -4,13 +4,15 @@ from pathlib import Path
 import pytest
 from PIL import Image
 
-from app.core.config import Settings
-from app.core.errors import BadRequestError
-from app.embedding.base import EmbeddingProvider
-from app.schemas.collection import CollectionModelConfig
-from app.services.collection_metadata_service import CollectionMetadataService
-from app.services.image_loader import ImageLoader
-from app.services.indexing_service import IndexingService
+from openvisionsearch.core.config import Settings
+from openvisionsearch.core.errors import BadRequestError
+from openvisionsearch.embedding.base import EmbeddingProvider
+from openvisionsearch.schemas.collection import CollectionModelConfig
+from openvisionsearch.services.collection_metadata_service import (
+    CollectionMetadataService,
+)
+from openvisionsearch.services.image_loader import ImageLoader
+from openvisionsearch.services.indexing_service import IndexingService
 
 
 class FakeImageLoader:

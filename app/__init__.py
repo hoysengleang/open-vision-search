@@ -1,1 +1,0 @@
-"""OpenVisionSearch application package."""

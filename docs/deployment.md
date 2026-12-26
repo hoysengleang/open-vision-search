@@ -1,5 +1,26 @@
 # Deployment
 
+## pip
+
+```bash
+pip install openvisionsearch
+openvisionsearch serve --host 0.0.0.0 --port 8000 \
+  --data-dir /var/lib/openvisionsearch --source-root /srv/catalogues
+```
+
+`serve` reads every other setting from the environment or a `.env` file in the
+working directory, exactly like the container (see
+[configuration](configuration.md)). Run it under systemd or another supervisor,
+behind a reverse proxy that terminates TLS. One process per data directory
+([ADR 0008](adr/0008-shared-connection-and-in-process-jobs.md)). Create tenants
+on the same machine with `openvisionsearch create-tenant "Shop name" --data-dir
+/var/lib/openvisionsearch`. It asks for the tenant's API key, or reads it from
+`TENANT_API_KEY`; make one with `openssl rand -hex 32`.
+
+On Linux servers without an NVIDIA GPU, install the CPU build of PyTorch first
+(`pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu`).
+Otherwise pip pulls the CUDA build, which is several gigabytes.
+
 ## Docker Compose (recommended)
 
 ```bash
@@ -10,12 +31,22 @@ curl http://localhost:8000/health
 
 The compose file gives you:
 
-- the API on port 8000 and Qdrant reachable only on the internal Compose network,
-- `./data/images` mounted read-only for merchant originals,
-- an `app_state` volume for the writable collection registry,
+- one container: the API with the native search engine, published on
+  `127.0.0.1:8000`. Set `APP_BIND_ADDRESS=0.0.0.0` to expose it, but unset
+  `DEMO_API_KEY` first, because that key is public,
+- `./openvisionsearch/demo/catalogue` mounted read-only at `/sources/catalogue`, which is the
+  demo tenant's catalogue. Mount your own catalogues next to it under `/sources`,
+- an `app_state` volume for SQLite (products, vectors, jobs, keys) and the
+  legacy collection registry,
 - a `model_cache` volume so model weights are downloaded once, not on every rebuild,
-- a `qdrant_storage` volume for the vectors,
-- the API waiting for Qdrant's healthcheck before starting.
+- `./data/images` mounted read-only for the legacy `/collections` API.
+
+Point health checks at `/ready`; it fails while the database or engine is
+unavailable. Back up the `app_state` volume to back up everything `/v1` knows;
+catalogue images stay wherever you mount them from.
+
+Qdrant only serves the legacy `/collections` API. Start it with
+`docker compose --profile qdrant up`; it then gets a `qdrant_storage` volume.
 
 The API process runs as the unprivileged `openvisionsearch` user (UID 10001),
 with a read-only root filesystem, all Linux capabilities dropped, and a small

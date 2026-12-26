@@ -5,13 +5,15 @@ from pathlib import Path
 from fastapi.testclient import TestClient
 from PIL import Image
 
-from app.core.config import Settings
-from app.dependencies import get_indexing_service
-from app.embedding.base import EmbeddingProvider
-from app.main import app
-from app.schemas.collection import CollectionModelConfig
-from app.services.collection_metadata_service import CollectionMetadataService
-from app.services.indexing_service import IndexingService
+from openvisionsearch.core.config import Settings
+from openvisionsearch.dependencies import get_indexing_service
+from openvisionsearch.embedding.base import EmbeddingProvider
+from openvisionsearch.main import app
+from openvisionsearch.schemas.collection import CollectionModelConfig
+from openvisionsearch.services.collection_metadata_service import (
+    CollectionMetadataService,
+)
+from openvisionsearch.services.indexing_service import IndexingService
 
 
 class FakeImageLoader:

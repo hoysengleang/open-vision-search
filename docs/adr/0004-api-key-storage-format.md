@@ -1,6 +1,6 @@
 # 0004: API keys stored as SHA-256 hashes
 
-**Status:** Accepted · 2026-08-29 · Resolves an open decision from Section 26
+**Status:** Superseded by [0012](0012-slow-hash-for-api-keys.md) · 2026-08-29 · Resolves an open decision from Section 26
 
 ## Context
 

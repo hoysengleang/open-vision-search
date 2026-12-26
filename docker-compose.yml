@@ -1,5 +1,9 @@
 # Values below fall back to sane defaults, so `docker compose up` works with
 # no .env file. Compose reads .env automatically when you do create one.
+#
+# The default stack is one container: the native search engine keeps vectors
+# in SQLite. Qdrant runs only with `docker compose --profile qdrant up`, for
+# the legacy /collections API.
 services:
   api:
     build: .
@@ -10,8 +14,15 @@ services:
       APP_DATA_DIR: /data/state
       API_PREFIX: ${API_PREFIX:-}
       API_KEY: ${API_KEY:-}
+      ADMIN_API_KEY: ${ADMIN_API_KEY:-}
+      # A known key for local trials, documented in the README. The server
+      # refuses it when APP_ENV=production.
+      DEMO_API_KEY: ${DEMO_API_KEY-ovs_demo_local_only_key}
+      DEMO_SOURCE_PATH: ${DEMO_SOURCE_PATH:-catalogue}
       CORS_ALLOW_ORIGINS: ${CORS_ALLOW_ORIGINS:-["*"]}
 
+      SEARCH_ENGINE: ${SEARCH_ENGINE:-native}
+      SOURCE_ROOT: /sources
       QDRANT_URL: ${QDRANT_URL:-http://qdrant:6333}
       QDRANT_API_KEY: ${QDRANT_API_KEY:-}
 
@@ -24,7 +35,8 @@ services:
       DEFAULT_MODEL_PRETRAINED: ${DEFAULT_MODEL_PRETRAINED:-laion2b_s34b_b79k}
       DEFAULT_VECTOR_SIZE: ${DEFAULT_VECTOR_SIZE:-512}
       EMBED_BATCH_SIZE: ${EMBED_BATCH_SIZE:-16}
-      IMAGE_FRAMING: ${IMAGE_FRAMING:-pad}
+      IMAGE_FRAMING: ${IMAGE_FRAMING:-crop}
+      TEXT_MATCH_WEIGHT: ${TEXT_MATCH_WEIGHT:-0.5}
       EMBED_VIEWS: ${EMBED_VIEWS:-1}
       WARMUP_MODEL_ON_STARTUP: ${WARMUP_MODEL_ON_STARTUP:-true}
 
@@ -37,17 +49,18 @@ services:
       DEFAULT_TOP_K: ${DEFAULT_TOP_K:-10}
       MAX_TOP_K: ${MAX_TOP_K:-100}
     ports:
-      - "${APP_PORT:-8000}:8000"
+      # Loopback only by default, because the demo key is public knowledge.
+      # Set APP_BIND_ADDRESS=0.0.0.0 to expose it, after unsetting DEMO_API_KEY.
+      - "${APP_BIND_ADDRESS:-127.0.0.1}:${APP_PORT:-8000}:8000"
     volumes:
+      # Catalogue sources are read-only: sync reads them, never changes them.
+      - ./openvisionsearch/demo/catalogue:/sources/catalogue:ro
       # Originals are input-only; the service never needs permission to alter them.
       - ./data/images:/data/images:ro
       # Mutable application state is isolated from the image mount.
       - app_state:/data/state
       # Keeps downloaded model weights across rebuilds.
       - model_cache:/opt/model-cache
-    depends_on:
-      qdrant:
-        condition: service_healthy
     read_only: true
     tmpfs:
       - /tmp:size=256m,mode=1777
@@ -58,6 +71,7 @@ services:
     restart: unless-stopped
 
   qdrant:
+    profiles: ["qdrant"]
     # Pin releases so upgrades are deliberate and reproducible.
     image: qdrant/qdrant:v1.19.0
     container_name: openvisionsearch-qdrant

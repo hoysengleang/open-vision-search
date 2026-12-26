@@ -1,9 +1,9 @@
 from qdrant_client import QdrantClient
 from qdrant_client.http import models
 
-from app.embedding.base import EmbeddingModelMetadata
-from app.schemas.image import ImageSource
-from app.services.vector_service import VectorService
+from openvisionsearch.embedding.base import EmbeddingModelMetadata
+from openvisionsearch.schemas.image import ImageSource
+from openvisionsearch.services.vector_service import VectorService
 
 
 def test_get_and_delete_image_record_from_qdrant() -> None:
