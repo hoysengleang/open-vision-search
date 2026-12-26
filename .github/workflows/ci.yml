@@ -64,3 +64,15 @@ jobs:
           python -m build
           python -m twine check dist/*
           openvisionsearch --version
+
+  image:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build the image
+        run: docker build -t openvisionsearch:ci .
+
+      - name: Start it with a plain docker run
+        run: scripts/test_image.sh openvisionsearch:ci
